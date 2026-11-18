@@ -5,11 +5,102 @@ import {
 	buildPerformanceReportParams,
 	buildReportAggregationParams,
 	buildReportAvailabilityQuery,
+	contractTypeToIsOfficial,
 	getDefaultFinancialColumns,
 	getFinancialColumnKeys,
 	isEditableReportPeriod,
+	isValidDefaultConversionRatio,
+	normalizeNumberList,
+	normalizePeriods,
+	parsePeriod,
 	prunePeriodsToAvailability,
+	sortPeriods,
 } from "./performance-report.params";
+
+describe("parsePeriod", () => {
+	it("parses valid year-month strings correctly", () => {
+		expect(parsePeriod("1404-5")).toEqual({ period: "1404-5", year: 1404, month: 5 });
+		expect(parsePeriod("1403-12")).toEqual({ period: "1403-12", year: 1403, month: 12 });
+		expect(parsePeriod("1404-1")).toEqual({ period: "1404-1", year: 1404, month: 1 });
+		expect(parsePeriod(" 1404-6 ")).toEqual({ period: "1404-6", year: 1404, month: 6 });
+	});
+
+	it("returns null for empty or invalid inputs", () => {
+		expect(parsePeriod("")).toBeNull();
+		expect(parsePeriod("   ")).toBeNull();
+		expect(parsePeriod(null as unknown as string)).toBeNull();
+		expect(parsePeriod("1404")).toBeNull();
+		expect(parsePeriod("1404-0")).toBeNull();
+		expect(parsePeriod("1404-13")).toBeNull();
+		expect(parsePeriod("1404-abc")).toBeNull();
+		expect(parsePeriod("abc-5")).toBeNull();
+	});
+});
+
+describe("sortPeriods", () => {
+	it("sorts periods chronologically by year then month", () => {
+		const unsorted = ["1404-10", "1403-12", "1404-2", "1403-5", "1404-1"];
+		expect(sortPeriods(unsorted)).toEqual(["1403-5", "1403-12", "1404-1", "1404-2", "1404-10"]);
+	});
+
+	it("falls back to localeCompare when periods cannot be parsed", () => {
+		const invalid = ["b-2", "a-1"];
+		expect(sortPeriods(invalid)).toEqual(["a-1", "b-2"]);
+	});
+});
+
+describe("normalizePeriods", () => {
+	it("returns empty array for non-array inputs", () => {
+		expect(normalizePeriods(null)).toEqual([]);
+		expect(normalizePeriods(undefined)).toEqual([]);
+		expect(normalizePeriods("1404-1")).toEqual([]);
+	});
+
+	it("deduplicates, removes invalid entries, and sorts valid periods", () => {
+		const input = ["1404-5", "invalid", "1404-5", "1404-2", null, "1403-12"];
+		expect(normalizePeriods(input)).toEqual(["1403-12", "1404-2", "1404-5"]);
+	});
+});
+
+describe("normalizeNumberList", () => {
+	it("returns empty array for non-array inputs", () => {
+		expect(normalizeNumberList(null)).toEqual([]);
+		expect(normalizeNumberList(123)).toEqual([]);
+	});
+
+	it("keeps only positive integers and deduplicates them", () => {
+		const input = [1, 2, "2", 3, 0, -1, 4.5, "abc", null, undefined];
+		expect(normalizeNumberList(input)).toEqual([1, 2, 3]);
+	});
+});
+
+describe("isValidDefaultConversionRatio", () => {
+	it("accepts numbers between 0 and 10", () => {
+		expect(isValidDefaultConversionRatio(0)).toBe(true);
+		expect(isValidDefaultConversionRatio(0.5)).toBe(true);
+		expect(isValidDefaultConversionRatio(5)).toBe(true);
+		expect(isValidDefaultConversionRatio(10)).toBe(true);
+	});
+
+	it("rejects numbers outside [0, 10], null, and non-finites", () => {
+		expect(isValidDefaultConversionRatio(null)).toBe(false);
+		expect(isValidDefaultConversionRatio(-0.1)).toBe(false);
+		expect(isValidDefaultConversionRatio(10.1)).toBe(false);
+		expect(isValidDefaultConversionRatio(Number.NaN)).toBe(false);
+		expect(isValidDefaultConversionRatio(Number.POSITIVE_INFINITY)).toBe(false);
+	});
+});
+
+describe("contractTypeToIsOfficial", () => {
+	it("maps official to true and unofficial to false", () => {
+		expect(contractTypeToIsOfficial("official")).toBe(true);
+		expect(contractTypeToIsOfficial("unofficial")).toBe(false);
+	});
+
+	it("maps all or any other value to undefined", () => {
+		expect(contractTypeToIsOfficial("all")).toBeUndefined();
+	});
+});
 
 const baseInput: ReportParamsInput = {
 	serviceId: 3,

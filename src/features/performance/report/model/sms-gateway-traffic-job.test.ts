@@ -29,4 +29,42 @@ describe("trafficJobReducer", () => {
 	it("treats 404 on latest as no previous job", () => {
 		expect(trafficJobReducer(initialTrafficJobState, { type: "CHECK_NOT_FOUND" })).toMatchObject({ phase: "ready", activeJobId: null });
 	});
+
+	it("handles CHECK_START and CHECK_ERROR", () => {
+		const checking = trafficJobReducer({ ...initialTrafficJobState, lastError: "old error" }, { type: "CHECK_START" });
+		expect(checking.phase).toBe("checking");
+		expect(checking.lastError).toBeNull();
+
+		const errorState = trafficJobReducer(checking, { type: "CHECK_ERROR", message: "network error" });
+		expect(errorState.phase).toBe("ready");
+		expect(errorState.lastError).toBe("network error");
+	});
+
+	it("handles POLL_TIMEOUT by resetting to ready with error message", () => {
+		const lockedState = { ...initialTrafficJobState, phase: "locked" as const, activeJobId: 10 };
+		const timeoutState = trafficJobReducer(lockedState, { type: "POLL_TIMEOUT", message: "timed out" });
+		expect(timeoutState.phase).toBe("ready");
+		expect(timeoutState.lastError).toBe("timed out");
+	});
+
+	it("handles complete submission lifecycle: start, accept, reject", () => {
+		const startState = trafficJobReducer({ ...initialTrafficJobState, phase: "ready" }, { type: "SUBMIT_START" });
+		expect(startState.submitting).toBe(true);
+		expect(canSubmitTrafficJob(startState)).toBe(false);
+
+		const acceptedState = trafficJobReducer(startState, {
+			type: "SUBMIT_ACCEPTED",
+			jobId: 101,
+			filters: { company_id: 1 },
+		});
+		expect(acceptedState.submitting).toBe(false);
+		expect(acceptedState.phase).toBe("locked");
+		expect(acceptedState.activeJobId).toBe(101);
+		expect(acceptedState.jobStatus).toBe("PENDING");
+		expect(acceptedState.submittedFilters).toEqual({ company_id: 1 });
+
+		const rejectedState = trafficJobReducer(startState, { type: "SUBMIT_REJECTED", message: "invalid payload" });
+		expect(rejectedState.submitting).toBe(false);
+		expect(rejectedState.lastError).toBe("invalid payload");
+	});
 });
