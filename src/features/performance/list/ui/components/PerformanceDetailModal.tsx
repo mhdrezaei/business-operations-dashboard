@@ -53,20 +53,20 @@ import i18next from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { buildSeparatedBreakdown, getFirstDefinedValue, getOpenApiOperationRowValue, toUpperText } from "../../model/openapi-operation-rows";
+import { buildSeparatedBreakdown, toUpperText } from "../../model/openapi-operation-rows";
 import { isTrafficLocationRequired, TRAFFIC_LOCATIONS } from "../../model/traffic-locations";
 import "#src/shared/ui/form-layout/styles.css";
 
-type EditFormValues = Record<string, unknown>;
+export type EditFormValues = Record<string, unknown>;
 
-interface EditableFieldConfig {
+export interface EditableFieldConfig {
 	key: string
 	label: string
 	type: "number" | "text" | "checkbox"
 	required?: boolean
 }
 
-interface ServiceEditConfig {
+export interface ServiceEditConfig {
 	title: string
 	readonlyKeys: string[]
 	editableFields: EditableFieldConfig[]
@@ -131,7 +131,7 @@ const HIDDEN_DETAIL_KEYS = new Set([
 	"traffic_has_county_contract",
 ]);
 
-const LEGACY_2_OPERATIONS = [
+export const LEGACY_2_OPERATIONS = [
 	{ type: "BILL_INQUIRY_MIDTERM", field: "bill_inquiry_midterm_value", labelKey: "billInquiryMidtermValue" },
 	{ type: "BILL_INQUIRY_ENDTERM", field: "bill_inquiry_endterm_value", labelKey: "billInquiryEndtermValue" },
 	{ type: "RECEIPT_REGISTER_CONNECTED", field: "receipt_register_connected_value", labelKey: "receiptRegisterConnectedValue" },
@@ -172,7 +172,7 @@ interface Props {
 	embedded?: boolean
 }
 
-function isEmptyValue(value: unknown) {
+export function isEmptyValue(value: unknown) {
 	if (value == null)
 		return true;
 	if (typeof value === "string")
@@ -301,7 +301,7 @@ function getLanguageLabel(language: string, t: (key: string) => string) {
 	return language || "-";
 }
 
-function toPayloadValue(value: unknown) {
+export function toPayloadValue(value: unknown) {
 	if (value == null)
 		return null;
 	if (typeof value === "number")
@@ -318,7 +318,7 @@ function toPayloadValue(value: unknown) {
 	return value;
 }
 
-function buildInitialValues(
+export function buildInitialValues(
 	config: ServiceEditConfig,
 	service: PerformanceServicePath,
 	detail: Record<string, unknown>,
@@ -354,7 +354,16 @@ function buildInitialValues(
 	return values;
 }
 
-function applyOpenApiInitialValues(
+function getFirstDefinedValue(source: Record<string, unknown>, keys: string[]) {
+	for (const key of keys) {
+		const value = source[key];
+		if (value != null && value !== "")
+			return value;
+	}
+	return null;
+}
+
+export function applyOpenApiInitialValues(
 	initialValues: EditFormValues,
 	detail: Record<string, unknown>,
 	recordFallback: Record<string, unknown>,
@@ -420,7 +429,29 @@ function applyOpenApiInitialValues(
 	assignValue("sms_other_en", ["sms_other_en"], "SMS_OTHER_EN", ["value"]);
 }
 
-function resolveOpenApiContractModel(
+function getOpenApiOperationRowValue(
+	rows: PerformanceListItem[],
+	operationType: string,
+	keys: string[],
+) {
+	const matchedRow = rows.find(row => toUpperText((row as Record<string, unknown>).operation_type) === operationType);
+	if (!matchedRow)
+		return null;
+
+	return getFirstDefinedValue(matchedRow as Record<string, unknown>, keys);
+}
+
+/** Sum of a metric over several operation rows; null when none of them carries a value. */
+export function sumOpenApiOperationRowValues(rows: PerformanceListItem[], operationTypes: string[], keys: string[]) {
+	const values = operationTypes
+		.map(operationType => getOpenApiOperationRowValue(rows, operationType, keys))
+		.filter(value => value != null)
+		.map(Number)
+		.filter(Number.isFinite);
+	return values.length > 0 ? values.reduce((total, value) => total + value, 0) : null;
+}
+
+export function resolveOpenApiContractModel(
 	detail: Record<string, unknown> | null,
 	record: PerformanceListRow | null,
 	rows: PerformanceListItem[],
@@ -491,7 +522,7 @@ function getTrafficRowsFromSources(
 	return [...rows, ...fromDetail, ...fromRecord, ...directRows];
 }
 
-function applyTrafficInitialValues(
+export function applyTrafficInitialValues(
 	initialValues: EditFormValues,
 	detail: Record<string, unknown>,
 	recordFallback: Record<string, unknown>,
@@ -509,7 +540,7 @@ function applyTrafficInitialValues(
 	initialValues.countyConversionRatio = toNullableNumber((county as Record<string, unknown>)?.conversion_ratio) ?? null;
 }
 
-function buildTrafficPayloadFields(values: EditFormValues, locations: Set<"TEHRAN" | "COUNTY">, isCp: boolean) {
+export function buildTrafficPayloadFields(values: EditFormValues, locations: Set<"TEHRAN" | "COUNTY">, isCp: boolean) {
 	const payload: Record<string, unknown> = {};
 
 	TRAFFIC_LOCATIONS.forEach(({ location, prefix }) => {
@@ -529,7 +560,7 @@ function buildTrafficPayloadFields(values: EditFormValues, locations: Set<"TEHRA
 	return payload;
 }
 
-function getTrafficFieldLocation(fieldKey: string): "TEHRAN" | "COUNTY" | null {
+export function getTrafficFieldLocation(fieldKey: string): "TEHRAN" | "COUNTY" | null {
 	if (fieldKey === "tehranValue" || fieldKey === "tehranValueReceive" || fieldKey === "tehranConversionRatio")
 		return "TEHRAN";
 	if (fieldKey === "countyValue" || fieldKey === "countyValueReceive" || fieldKey === "countyConversionRatio")
@@ -993,7 +1024,7 @@ export function PerformanceDetailModal({
 		return locations.size > 0 ? locations : new Set<"TEHRAN" | "COUNTY">(["TEHRAN", "COUNTY"]);
 	}, [service, isUnregisteredMode, isCollocationRecord, mergedDetail, record, existingTrafficLocations, trafficStatus.data]);
 	const canRemoveCounty = service === "traffic" && !isUnregisteredMode && !isCollocationRecord
-	  && isCountyOptionalCompanyType(selectedCompanyType) && availableTrafficLocations.has("COUNTY");
+		&& isCountyOptionalCompanyType(selectedCompanyType) && availableTrafficLocations.has("COUNTY");
 	// A removed county is omitted from the payload, so the backend deletes that location.
 	const countyRemoved = canRemoveCounty && (countyChoice ?? !existingTrafficLocations.has("COUNTY"));
 	const visibleTrafficLocations = useMemo(() => {
@@ -1043,7 +1074,7 @@ export function PerformanceDetailModal({
 			openApiContractModel === "package" ? "TRAFFIC" : "RECEIPT_REGISTER",
 			openApiContractModel === "package" ? ["traffic_income", "income", "profit"] : ["profit", "income"],
 		)
-		?? mergedDetail.profit;
+			?? mergedDetail.profit;
 
 		return [
 			{ key: "income", label: t("performance.detail.billInquiryIncome"), value: formatNumberLike(billInquiryIncome) },
