@@ -11,6 +11,9 @@ describe("report number format", () => {
 		expect(formatReportMoney("1234567891234567", false)).toBe("۱۲۳٬۴۵۶٬۷۸۹٬۱۲۳٬۴۵۶٫۷");
 		expect(formatReportMoney(10, false)).toBe("۱");
 		expect(formatReportMoney(1000, true)).toBe("۱٬۰۰۰");
+		expect(formatReportMoney("-5000", false)).toBe("-۵۰۰");
+		expect(formatReportMoney("non-number", false)).toBe("non-number");
+		expect(formatReportMoney(null, false)).toBe("-");
 	});
 });
 

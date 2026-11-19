@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSmsGatewayTrafficReportJob } from "./use-sms-gateway-traffic-report-job";
 
 vi.mock("react-i18next", () => ({
+	// eslint-disable-next-line react-hooks-extra/no-unnecessary-use-prefix
 	useTranslation: () => ({
 		t: (key: string) => key,
 	}),

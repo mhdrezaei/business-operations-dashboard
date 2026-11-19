@@ -210,9 +210,10 @@ describe("summarizeReportTotals", () => {
 			expense_financial: 100,
 			profit_financial: 200,
 		});
-		expect(result?.value_by_unit).toHaveLength(2);
-		expect(result?.value_by_unit?.[0]).toMatchObject({ contract_unit: "GB/month", value: 10 });
-		expect(result?.value_by_unit?.[1]).toMatchObject({ contract_unit: "Mbps", value: 20 });
+		const valueByUnit = result?.value_by_unit as Array<Record<string, unknown>> | undefined;
+		expect(valueByUnit).toHaveLength(2);
+		expect(valueByUnit?.[0]).toMatchObject({ contract_unit: "GB/month", value: 10 });
+		expect(valueByUnit?.[1]).toMatchObject({ contract_unit: "Mbps", value: 20 });
 	});
 });
 
