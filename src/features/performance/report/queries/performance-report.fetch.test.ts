@@ -1,8 +1,6 @@
 import type {
 	OperatorGovernmentReportQuery,
-	PerformanceReportFinanceDepartmentResult,
 	PerformanceReportQuery,
-	PerformanceReportQueryResult,
 } from "#src/features/performance/api/performances.api";
 import {
 	fetchOperatorGovernmentReport,
@@ -11,6 +9,10 @@ import {
 } from "#src/features/performance/api/performances.api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchReportPage } from "./performance-report.fetch";
+
+type FinanceDepartmentResponse = Awaited<ReturnType<typeof fetchPerformanceReportFinanceDepartment>>;
+type PerformanceResponse = Awaited<ReturnType<typeof fetchPerformanceReport>>;
+type OperatorGovernmentResponse = Awaited<ReturnType<typeof fetchOperatorGovernmentReport>>;
 
 vi.mock("#src/features/performance/api/performances.api", () => ({
 	fetchPerformanceReport: vi.fn(),
@@ -34,7 +36,7 @@ describe("fetchReportPage", () => {
 				total: true,
 			};
 
-			const mockApiResponse: PerformanceReportFinanceDepartmentResult = {
+			const mockApiResponse = {
 				count: 1,
 				results: [
 					{
@@ -43,10 +45,8 @@ describe("fetchReportPage", () => {
 						company_id: 10,
 						company_name: "Test Co",
 						total_value: 500,
-						total_income_operator: 300,
 						total_income_government: 150,
 						total_profit: 50,
-						total_income: 500,
 						price_government: 0.3,
 						price_profit: 0.1,
 						channels: [
@@ -61,7 +61,7 @@ describe("fetchReportPage", () => {
 					total_profit: 50,
 					total_income: 500,
 				},
-			};
+			} as unknown as FinanceDepartmentResponse;
 
 			vi.mocked(fetchPerformanceReportFinanceDepartment).mockResolvedValueOnce(mockApiResponse);
 
@@ -98,9 +98,9 @@ describe("fetchReportPage", () => {
 				results: [
 					{ service_id: 2, operator: "MCI", value: 100 },
 					{ service_id: 2, operator: "IRANCELL", value: 200 },
-				] as never,
-				totals: { value: 300 } as never,
-			};
+				],
+				totals: { value: 300 },
+			} as unknown as OperatorGovernmentResponse;
 
 			vi.mocked(fetchOperatorGovernmentReport).mockResolvedValueOnce(mockApiResponse);
 
@@ -131,9 +131,9 @@ describe("fetchReportPage", () => {
 				count: 1,
 				results: [
 					{ service_id: 2, sh_year: 1404, sh_month: 1, fiscal_year: 1403, fiscal_month: 10, value: 50 },
-				] as never,
-				totals: { sh_year: 1404, sh_month: 1, fiscal_year: 1403, fiscal_month: 10, value: 50 } as never,
-			};
+				],
+				totals: { sh_year: 1404, sh_month: 1, fiscal_year: 1403, fiscal_month: 10, value: 50 },
+			} as unknown as OperatorGovernmentResponse;
 
 			vi.mocked(fetchOperatorGovernmentReport).mockResolvedValueOnce(mockApiResponse);
 
@@ -164,7 +164,7 @@ describe("fetchReportPage", () => {
 				total: true,
 			};
 
-			const mockApiResponse: PerformanceReportQueryResult = {
+			const mockApiResponse = {
 				count: 1,
 				results: [
 					{
@@ -175,6 +175,7 @@ describe("fetchReportPage", () => {
 						company_name: "ISP 1",
 						sh_year: 1404,
 						sh_month: 5,
+						operation_type: "",
 						value: 1000,
 						income_financial: 20000,
 						expense_financial: 10000,
@@ -187,7 +188,7 @@ describe("fetchReportPage", () => {
 					expense_financial: 10000,
 					profit_financial: 10000,
 				},
-			};
+			} as unknown as PerformanceResponse;
 
 			vi.mocked(fetchPerformanceReport).mockResolvedValueOnce(mockApiResponse);
 
