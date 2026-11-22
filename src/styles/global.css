@@ -1049,3 +1049,10 @@ body .sms-gateway-company-collapse .ant-collapse-item {
 body .sms-gateway-operator-collapse .ant-collapse-item {
 	background-color: #2f3f68 !important;
 }
+
+/* A sticky table header only works when no ancestor is a scroll container; `clip` keeps the rounded corners without becoming one. */
+#basic-content:has(.sticky-header-table),
+.basic-table-shell > .sticky-header-table.ant-pro-table > .ant-pro-card:not(.ant-pro-table-search),
+.basic-table-shell:has(> .sticky-header-table) .basic-table-grid > .ant-spin-nested-loading > .ant-spin-container > .ant-table > .ant-table-container {
+	overflow: clip;
+}

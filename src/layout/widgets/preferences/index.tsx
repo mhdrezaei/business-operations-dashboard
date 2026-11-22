@@ -6,7 +6,7 @@ import { useLayout } from "#src/layout/hooks/use-layout";
 import { loginPath } from "#src/router/extra-info";
 import { useAuthStore, usePreferencesStore } from "#src/store";
 
-import { CopyOutlined, RedoOutlined, RocketOutlined, SettingOutlined } from "@ant-design/icons";
+import { CopyOutlined, RedoOutlined, SettingOutlined, VerticalAlignTopOutlined } from "@ant-design/icons";
 import { theme as antdTheme, Badge, ConfigProvider, Divider, Drawer, FloatButton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -154,7 +154,7 @@ export function Preferences({ ...restProps }: ButtonProps) {
 						<PreferencesFooter />
 					</div>
 					<FloatButton.BackTop
-						icon={<RocketOutlined />}
+						icon={<VerticalAlignTopOutlined />}
 						target={() => document.querySelector(`#${preferencesContentId} .ant-drawer-body`) as HTMLElement}
 					/>
 				</Drawer>

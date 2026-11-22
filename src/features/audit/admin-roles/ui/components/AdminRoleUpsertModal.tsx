@@ -74,6 +74,7 @@ export function AdminRoleUpsertModal({ open, mode, initial, onClose, onSubmit }:
 			footer={null}
 			width={1180}
 			centered
+			wrapClassName="!overflow-hidden overscroll-contain"
 			classNames={{ body: "flex h-[calc(100dvh-190px)] max-h-[820px] min-h-0 flex-col" }}
 			destroyOnHidden
 		>

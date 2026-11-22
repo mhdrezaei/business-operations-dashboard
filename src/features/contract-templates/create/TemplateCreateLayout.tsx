@@ -1,5 +1,5 @@
 import { isServerErrorHandled } from "#src/utils/request/error-response";
-import { CheckCircleFilled, ExclamationCircleFilled, RocketOutlined } from "@ant-design/icons";
+import { CheckCircleFilled, ExclamationCircleFilled, VerticalAlignTopOutlined } from "@ant-design/icons";
 import { Button, Card, FloatButton, message, Spin, theme } from "antd";
 import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
@@ -425,7 +425,7 @@ export default function TemplateCreateLayout({ onClose, onSuccess, templateId }:
 
 			{/* The editor scrolls inside this full-screen modal, so the header toolbar is only reachable by scrolling back up. */}
 			<FloatButton.BackTop
-				icon={<RocketOutlined />}
+				icon={<VerticalAlignTopOutlined />}
 				target={() => scrollContainerRef.current ?? window}
 				style={{ zIndex: 100000 }}
 			/>

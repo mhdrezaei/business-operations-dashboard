@@ -2,7 +2,7 @@ import { useDeviceType, useLanguage, useLayoutFooterStyle, useLayoutHeaderStyle 
 import { usePreferencesStore, useTabsStore } from "#src/store";
 import { cn } from "#src/utils";
 
-import { RocketOutlined } from "@ant-design/icons";
+import { VerticalAlignTopOutlined } from "@ant-design/icons";
 import { FloatButton, Grid, Watermark } from "antd";
 import { useEffect, useMemo } from "react";
 
@@ -182,7 +182,7 @@ export default function ContainerLayout() {
 				{enableBackTopButton
 					? (
 						<FloatButton.BackTop
-							icon={<RocketOutlined />}
+							icon={<VerticalAlignTopOutlined />}
 							target={getMainScrollContainer}
 						/>
 					)

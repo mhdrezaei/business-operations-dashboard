@@ -5,6 +5,7 @@ import type { AdminRoleDto } from "../model/admin-roles.types";
 import { BasicButton, BasicContent, BasicTable } from "#src/components";
 import { useAccess } from "#src/hooks";
 import { TableActionEditIcon, TableActionEyeIcon, TableActionTrashIcon } from "#src/icons";
+import { getMainScrollContainer } from "#src/layout/constants";
 import { PlusCircleOutlined } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Popconfirm } from "antd";
@@ -146,7 +147,8 @@ export default function AdminRolesListPage() {
 	return (
 		<BasicContent className="h-full">
 			<BasicTable<AdminRoleDto>
-				adaptive
+				className="sticky-header-table"
+				sticky={{ getContainer: getMainScrollContainer }}
 				rowKey="id"
 				columns={columns}
 				actionRef={actionRef}

@@ -35,3 +35,7 @@
 .admin-user-upsert-field .ant-form-item-explain-error {
 	text-align: right;
 }
+
+.admin-user-upsert-field .ant-input-affix-wrapper {
+	width: 100%;
+}

@@ -180,6 +180,14 @@ export function getAdminUsersColumns({
 			width: 150,
 			search: false,
 			render: (_, r) => {
+				if (r.is_superuser || r.admin_role === "superuser") {
+					return <Tag color="red">سوپرادمین</Tag>;
+				}
+
+				if (r.is_staff || r.admin_role === "staff_admin") {
+					return <Tag color="blue">ادمین استف</Tag>;
+				}
+
 				const isServiceAdmin = r.is_service_admin === true || r.admin_role === "service_admin";
 				const isDeputyServiceAdmin = r.is_deputy_service_admin === true || r.admin_role === "deputy_service_admin";
 
