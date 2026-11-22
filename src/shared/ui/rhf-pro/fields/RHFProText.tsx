@@ -74,6 +74,9 @@ export function RHFProText<
 					? words || undefined
 					: undefined;
 
+				// password fields get AntD's built-in show/hide (eye) toggle
+				const TextInput = props.inputProps?.type === "password" ? Input.Password : Input;
+
 				return (
 					<Form.Item
 						label={props.label}
@@ -86,7 +89,7 @@ export function RHFProText<
 							open={tooltipTitle ? undefined : false}
 							placement="top"
 						>
-							<Input
+							<TextInput
 								aria-label={typeof props.label === "string" ? props.label : undefined}
 								{...(props.inputProps as any)}
 								value={displayValue}

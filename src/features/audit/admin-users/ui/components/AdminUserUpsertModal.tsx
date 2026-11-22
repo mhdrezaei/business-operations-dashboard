@@ -127,13 +127,13 @@ export function AdminUserUpsertModal({ open, mode, loading, initial, onClose, on
 											name="password"
 											label={mode === "create" ? "رمز عبور" : "رمز عبور جدید (اختیاری)"}
 											inputProps={{ type: "password" }}
-											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label` }}
+											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label col-span-2` }}
 										/>
 										<RHFProText
 											name="confirmPassword"
 											label="تکرار رمز عبور"
 											inputProps={{ type: "password" }}
-											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label` }}
+											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label col-span-2` }}
 										/>
 
 										{/* اگر RHFCheckbox/RHFSwitch دارید بهتره؛ اینجا فقط نمونه */}
