@@ -19,7 +19,7 @@ import {
 	UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Tag } from "antd";
+import { Tag, theme } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -71,6 +71,7 @@ export function HomeModuleCard({ card }: { card: HomeCardDef }) {
 	const { hasDomainPermission } = useAccess();
 	const tones = useHomeTones();
 	const borderColor = useCardBorderColor();
+	const { token } = theme.useToken();
 	const badges = useCardBadges(card.key);
 
 	const links = card.links.filter(link => link.serviceCodes
@@ -93,13 +94,13 @@ export function HomeModuleCard({ card }: { card: HomeCardDef }) {
 		>
 			<div
 				className={`grid grid-cols-1 sm:grid-cols-2 gap-4${links.length === 1 ? " my-auto" : ""}`}
-				style={{ "--home-tone": tones[card.tone].color, "--home-tone-soft": tones[card.tone].soft, "--home-border": `color-mix(in srgb, ${tones[card.tone].color} 35%, ${borderColor})` } as CSSProperties}
+				style={{ "--home-tone": tones[card.tone].color, "--home-tone-soft": tones[card.tone].soft, "--home-text": token.colorText, "--home-border": `color-mix(in srgb, ${tones[card.tone].color} 35%, ${borderColor})` } as CSSProperties}
 			>
 				{links.map(link => (
 					<Link
 						key={link.path}
 						to={link.path}
-						className="flex items-center justify-center gap-2 min-h-11 md:min-h-8 px-4 rounded-xl border border-solid border-[var(--home-border)] text-sm text-[var(--home-tone)] hover:bg-[var(--home-tone-soft)] transition-colors sm:odd:last:col-span-2"
+						className="flex items-center justify-center gap-2 min-h-11 md:min-h-8 px-4 rounded-xl border border-solid border-[var(--home-border)] text-sm text-[var(--home-tone)] hover:bg-[var(--home-tone-soft)] hover:text-[var(--home-text)] transition-colors sm:odd:last:col-span-2"
 					>
 						{t(`home.links.${link.labelKey}`)}
 						{LINK_ICONS[link.icon]}
