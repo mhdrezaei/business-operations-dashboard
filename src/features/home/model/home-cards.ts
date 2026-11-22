@@ -40,6 +40,7 @@ export const HOME_CARDS: HomeCardDef[] = [
 		links: [
 			{ path: "/performances/new", labelKey: "newPerformance", icon: "add", domain: "performances", action: "create" },
 			{ path: "/performances/report", labelKey: "performanceReport", icon: "report", domain: "performances", action: "view" },
+			{ path: "/performances/report/predictions-summary", labelKey: "predictionsSummaryReport", icon: "report", domain: "performances", action: "view" },
 			{ path: "/performances/edit", labelKey: "editPerformances", icon: "edit", domain: "performances", action: "update" },
 			{ path: "/performances/unregistered", labelKey: "unregisteredPerformances", icon: "unregistered", domain: "performances", action: "view" },
 			{ path: "/performances/sms-gateway/traffic-report", labelKey: "smsGatewayTrafficReport", icon: "traffic", domain: "performances", action: "view", serviceCodes: ["sms"] },
@@ -59,7 +60,6 @@ export const HOME_CARDS: HomeCardDef[] = [
 		links: [
 			{ path: "/predictions/new", labelKey: "newPrediction", icon: "add", domain: "predictions", action: "create" },
 			{ path: "/predictions/list", labelKey: "predictionsList", icon: "table", domain: "predictions", action: "view" },
-			{ path: "/performances/report/predictions-summary", labelKey: "predictionsSummaryReport", icon: "report", domain: "performances", action: "view" },
 		],
 	},
 ];
