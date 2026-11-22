@@ -523,7 +523,7 @@ export function hasRouteAccess(route: AppRouteRecordRaw, user: UserInfoType): bo
 	}
 
 	const accessDomain = route.handle?.accessDomain;
-	if (accessDomain) {
+	if (accessDomain && !isFullAdmin(user)) {
 		const normalizedDomain = normalizeAccessKey(accessDomain);
 		if (Array.isArray(user.domains) && user.domains.length > 0 && !user.domains.map(normalizeAccessKey).includes(normalizedDomain)) {
 			return false;

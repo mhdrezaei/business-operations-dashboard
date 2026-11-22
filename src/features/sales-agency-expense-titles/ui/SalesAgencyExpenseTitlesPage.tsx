@@ -10,9 +10,9 @@ import { createSalesAgencyExpenseTitle, fetchSalesAgencyExpenseTitles, updateSal
 const queryKey = ["sales-agency", "expense-titles"];
 
 export default function SalesAgencyExpenseTitlesPage() {
-	const { hasDomainPermission } = useAccess();
-	const canCreate = hasDomainPermission("contracts", "create", "sales_agency");
-	const canUpdate = hasDomainPermission("contracts", "update", "sales_agency");
+	const { hasDomainPermission, isFullAdmin } = useAccess();
+	const canCreate = isFullAdmin || hasDomainPermission("contracts", "create", "sales_agency");
+	const canUpdate = isFullAdmin || hasDomainPermission("contracts", "update", "sales_agency");
 
 	const queryClient = useQueryClient();
 	const [modalOpen, setModalOpen] = useState(false);
