@@ -65,10 +65,6 @@ describe("submitPrediction", () => {
 
 	describe("data fetching and operation routing", () => {
 		it("fetches companies by serviceId, maps payload, and calls createRecord when recordId is null", async () => {
-			const dummyPayload = { mapped: "create_payload" };
-			const mockToPayload = vi
-				.spyOn(predictionServiceRegistry.openapi!, "toPayload")
-				.mockReturnValue(dummyPayload as any);
 			const mockCreateRecord = vi
 				.spyOn(predictionServiceRegistry.openapi!, "createRecord")
 				.mockResolvedValue({ id: 100 } as any);
@@ -76,14 +72,17 @@ describe("submitPrediction", () => {
 			const result = await submitPrediction(validBaseValues);
 
 			expect(fetchCompaniesByService).toHaveBeenCalledWith(10);
-			expect(mockToPayload).toHaveBeenCalledWith(validBaseValues, { companies: sampleCompanies });
-			expect(mockCreateRecord).toHaveBeenCalledWith(dummyPayload);
+			expect(mockCreateRecord).toHaveBeenCalledWith(
+				expect.objectContaining({
+					service: 10,
+					fiscal_year: 1404,
+					note: "Sample note",
+				}),
+			);
 			expect(result).toEqual({ id: 100 });
 		});
 
 		it("calls updateRecord with recordId when recordId is present", async () => {
-			const dummyPayload = { mapped: "update_payload" };
-
 			const mockUpdateRecord = vi
 				.spyOn(predictionServiceRegistry.openapi!, "updateRecord")
 				.mockResolvedValue({ id: 55, updated: true } as any);
@@ -93,14 +92,21 @@ describe("submitPrediction", () => {
 				recordId: 55,
 			});
 
-			expect(mockUpdateRecord).toHaveBeenCalledWith(55, dummyPayload);
+			expect(mockUpdateRecord).toHaveBeenCalledWith(
+				55,
+				expect.objectContaining({
+					service: 10,
+					fiscal_year: 1404,
+					note: "Sample note",
+				}),
+			);
 			expect(result).toEqual({ id: 55, updated: true });
 		});
 	});
 
 	describe("error handling, response cloning & logging", () => {
 		it("clones JSON response body and logs details on API failure", async () => {
-			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 			const errorResponseBody = { detail: "Invalid fiscal year" };
 
 			const mockErrorResponse = {
@@ -134,7 +140,7 @@ describe("submitPrediction", () => {
 		});
 
 		it("falls back to text response body when JSON parsing fails", async () => {
-			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 			const textError = "<html>Internal Server Error</html>";
 
 			const mockErrorResponse = {
@@ -166,7 +172,7 @@ describe("submitPrediction", () => {
 		});
 
 		it("sets responseBody to null when error has no response", async () => {
-			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+			const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 			const networkError = new Error("Network Disconnected");
 
 			vi.spyOn(predictionServiceRegistry.openapi!, "createRecord").mockRejectedValue(networkError);
