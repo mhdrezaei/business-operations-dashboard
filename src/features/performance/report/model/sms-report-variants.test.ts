@@ -10,6 +10,8 @@ import {
 	normalizeFinanceDepartmentTotals,
 	normalizeOperatorGovernmentRow,
 	resolveSmsCommissionScope,
+	summarizeReportTotals,
+	withSequentialIds,
 } from "./sms-report-variants";
 
 const labels = { government: "gov", profit: "profit", overall: "overall" };
@@ -178,5 +180,49 @@ describe("normalizeOperatorGovernmentRow", () => {
 
 	it("leaves calendar rows untouched", () => {
 		expect(normalizeOperatorGovernmentRow(row, "sh")).toBe(row);
+	});
+});
+
+describe("summarizeReportTotals", () => {
+	it("returns non-by-unit totals untouched", () => {
+		expect(summarizeReportTotals(null)).toBeNull();
+		const single = { value: 50, income_financial: 100 } as never;
+		expect(summarizeReportTotals(single)).toBe(single);
+	});
+
+	it("returns single item from unit totals directly", () => {
+		const unitTotals = {
+			"GB/month": { value: 10, income_financial: 100 },
+		} as never;
+		expect(summarizeReportTotals(unitTotals)).toEqual({ value: 10, income_financial: 100, contract_unit: "GB/month" });
+	});
+
+	it("sums money fields across units and retains value_by_unit for multi-unit totals", () => {
+		const multiUnitTotals = {
+			"GB/month": { value: 10, income_financial: 100, expense_financial: 40, profit_financial: 60 },
+			"Mbps": { value: 20, income_financial: 200, expense_financial: 60, profit_financial: 140 },
+		} as never;
+
+		const result = summarizeReportTotals(multiUnitTotals);
+		expect(result).toMatchObject({
+			value: 0,
+			income_financial: 300,
+			expense_financial: 100,
+			profit_financial: 200,
+		});
+		const valueByUnit = result?.value_by_unit as Array<Record<string, unknown>> | undefined;
+		expect(valueByUnit).toHaveLength(2);
+		expect(valueByUnit?.[0]).toMatchObject({ contract_unit: "GB/month", value: 10 });
+		expect(valueByUnit?.[1]).toMatchObject({ contract_unit: "Mbps", value: 20 });
+	});
+});
+
+describe("withSequentialIds", () => {
+	it("assigns sequential 1-based IDs to rows", () => {
+		const rows = [{ company_name: "A" }, { company_name: "B" }] as never[];
+		expect(withSequentialIds(rows)).toEqual([
+			{ id: 1, company_name: "A" },
+			{ id: 2, company_name: "B" },
+		]);
 	});
 });
