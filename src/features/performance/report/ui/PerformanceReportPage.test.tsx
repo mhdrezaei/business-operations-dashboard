@@ -228,7 +228,7 @@ describe("performanceReportPage", () => {
 	it("renders company picker and summary cards within the table card header", async () => {
 		renderPage();
 
-		expect(await screen.findByLabelText(/لیست شرکت\u200Cها/)).toBeInTheDocument();
+		expect(await screen.findByLabelText(/^لیست شرکت\u200Cها$/)).toBeInTheDocument();
 		expect(screen.getByTestId("table-card-title")).toBeInTheDocument();
 	});
 });

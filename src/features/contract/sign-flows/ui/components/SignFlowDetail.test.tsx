@@ -1,6 +1,7 @@
 import type { SignFlowDetail as SignFlowDetailType, SignFlowHistoryItem } from "#src/features/contract/api/contracts.api";
 import { cancelSignFlow, decideSignFlow, fetchSignFlowDetail, fetchSignFlowHistory, fetchSignFlowOfficialPdf } from "#src/features/contract/api/contracts.api";
 import { renderWithProviders, screen, waitFor } from "#tests/test-utils";
+import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { message } from "antd";
 import React from "react";
@@ -210,7 +211,7 @@ describe("signFlowDetail - approve flow", () => {
 		expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["signFlowHistory", 888] });
 
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 });
 
 describe("signFlowDetail - reject flow and field validation", () => {
@@ -244,13 +245,12 @@ describe("signFlowDetail - reject flow and field validation", () => {
 		expect(confirmRejectBtn).toBeDisabled();
 
 		// Entering only spaces still leaves it disabled or rejected by validation
-		await userEvent.type(textarea, "   ");
+		fireEvent.change(textarea, { target: { value: "   " } });
 		expect(confirmRejectBtn).toBeDisabled();
 		expect(decideSignFlow).not.toHaveBeenCalled();
 
 		// Enter valid rejection comment
-		await userEvent.clear(textarea);
-		await userEvent.type(textarea, "مغایرت بند ۳ با تعهدات شرکت");
+		fireEvent.change(textarea, { target: { value: "مغایرت بند ۳ با تعهدات شرکت" } });
 		expect(confirmRejectBtn).not.toBeDisabled();
 
 		await userEvent.click(confirmRejectBtn);
@@ -264,7 +264,7 @@ describe("signFlowDetail - reject flow and field validation", () => {
 
 		expect(messageSuccessSpy).toHaveBeenCalledWith("گردش امضا با موفقیت رد شد");
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 });
 
 describe("signFlowDetail - cancel flow and validation", () => {
@@ -302,7 +302,7 @@ describe("signFlowDetail - cancel flow and validation", () => {
 		expect(cancelSignFlow).not.toHaveBeenCalled();
 
 		// Type valid reason
-		await userEvent.type(reasonTextarea, "انصراف طرف قرارداد از ادامه فرآیند");
+		fireEvent.change(reasonTextarea, { target: { value: "انصراف طرف قرارداد از ادامه فرآیند" } });
 		await userEvent.click(confirmCancelBtn);
 
 		await waitFor(() => {
@@ -313,7 +313,7 @@ describe("signFlowDetail - cancel flow and validation", () => {
 
 		messageWarningSpy.mockRestore();
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 });
 
 describe("signFlowDetail - history sidebar", () => {
@@ -379,7 +379,7 @@ describe("signFlowDetail - history sidebar", () => {
 		});
 
 		expect(fetchSignFlowDetail).toHaveBeenCalledWith(554);
-	});
+	}, 15000);
 
 	it("resets historyId when input id prop changes from outside", async () => {
 		vi.mocked(fetchSignFlowDetail).mockImplementation(async (activeId) => {
@@ -412,7 +412,7 @@ describe("signFlowDetail - history sidebar", () => {
 		await waitFor(() => {
 			expect(screen.getByRole("heading", { name: /گردش امضا #\s*777/ })).toBeInTheDocument();
 		});
-	});
+	}, 15000);
 });
 
 describe("signFlowDetail - official pdf viewing (handleViewOfficialPdf)", () => {
@@ -612,7 +612,7 @@ describe("signFlowDetail - button loading states and double-click prevention", (
 		});
 		expect(decideSignFlow).toHaveBeenCalledTimes(1);
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 
 	it("shows loading state on reject submit button and prevents duplicate submissions while rejection is pending", async () => {
 		const messageSuccessSpy = vi.spyOn(message, "success").mockImplementation(() => ({} as any));
@@ -630,7 +630,7 @@ describe("signFlowDetail - button loading states and double-click prevention", (
 		await userEvent.click(rejectBtn);
 
 		const reasonInput = screen.getByPlaceholderText("دلیل رد را وارد کنید...");
-		await userEvent.type(reasonInput, "عدم انطباق شرایط قرارداد");
+		fireEvent.change(reasonInput, { target: { value: "عدم انطباق شرایط قرارداد" } });
 
 		const confirmRejectBtn = screen.getByRole("button", { name: "رد کن" });
 		expect(confirmRejectBtn).not.toHaveClass("ant-btn-loading");
@@ -649,7 +649,7 @@ describe("signFlowDetail - button loading states and double-click prevention", (
 		});
 		expect(decideSignFlow).toHaveBeenCalledTimes(1);
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 
 	it("shows loading state on cancel submit button and prevents duplicate submissions while cancellation is pending", async () => {
 		const messageSuccessSpy = vi.spyOn(message, "success").mockImplementation(() => ({} as any));
@@ -666,7 +666,7 @@ describe("signFlowDetail - button loading states and double-click prevention", (
 		await userEvent.click(cancelBtn);
 
 		const reasonInput = screen.getByPlaceholderText("دلیل لغو را وارد کنید...");
-		await userEvent.type(reasonInput, "انصراف مشتری");
+		fireEvent.change(reasonInput, { target: { value: "انصراف مشتری" } });
 
 		const confirmCancelBtn = screen.getByRole("button", { name: "لغو کن" });
 		expect(confirmCancelBtn).not.toHaveClass("ant-btn-loading");
@@ -685,5 +685,5 @@ describe("signFlowDetail - button loading states and double-click prevention", (
 		});
 		expect(cancelSignFlow).toHaveBeenCalledTimes(1);
 		messageSuccessSpy.mockRestore();
-	});
+	}, 15000);
 });

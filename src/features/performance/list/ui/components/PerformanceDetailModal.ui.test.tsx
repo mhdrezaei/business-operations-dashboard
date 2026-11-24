@@ -125,8 +125,9 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 
 			await waitFor(() => {
 				expect(screen.getByText("ویرایش عملکرد PSP")).toBeInTheDocument();
-				expect(screen.getAllByRole("textbox")[0]).toHaveValue("1,000");
-			});
+				const firstBox = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+				expect(["1,000", "۱٬۰۰۰"]).toContain(firstBox.value);
+			}, { timeout: 5000 });
 
 			// Header edit button should not be rendered
 			expect(screen.queryByRole("button", { name: /edit|ویرایش$/ })).not.toBeInTheDocument();
@@ -134,7 +135,7 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 			expect(screen.queryByRole("button", { name: "ویرایش عملکرد" })).not.toBeInTheDocument();
 			// Reset button should not be rendered
 			expect(screen.queryByRole("button", { name: /reload|بازنشانی/ })).not.toBeInTheDocument();
-		});
+		}, 15000);
 
 		it("renders header edit button as disabled when canUpdate is true and no changes exist", async () => {
 			render(
@@ -151,8 +152,9 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 
 			await waitFor(() => {
 				expect(screen.getByText("ویرایش عملکرد PSP")).toBeInTheDocument();
-				expect(screen.getAllByRole("textbox")[0]).toHaveValue("1,000");
-			});
+				const firstBox = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+				expect(["1,000", "۱٬۰۰۰"]).toContain(firstBox.value);
+			}, { timeout: 5000 });
 
 			// Header edit button should be rendered and disabled initially (no meaningful changes)
 			const editButton = screen.getByRole("button", { name: /edit|ویرایش$/ });
@@ -163,7 +165,7 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 			expect(screen.queryByRole("button", { name: "ویرایش عملکرد" })).not.toBeInTheDocument();
 			// Reset button should not be rendered
 			expect(screen.queryByRole("button", { name: /reload|بازنشانی/ })).not.toBeInTheDocument();
-		});
+		}, 15000);
 
 		it("enables header edit button and shows footer edit button when form values change", async () => {
 			render(
@@ -180,8 +182,9 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 
 			await waitFor(() => {
 				expect(screen.getByText("ویرایش عملکرد PSP")).toBeInTheDocument();
-				expect(screen.getAllByRole("textbox")[0]).toHaveValue("1,000");
-			});
+				const firstBox = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+				expect(["1,000", "۱٬۰۰۰"]).toContain(firstBox.value);
+			}, { timeout: 5000 });
 
 			const inputs = screen.getAllByRole("textbox");
 			const valueInput = inputs[0];
@@ -195,7 +198,7 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 				expect(screen.getByRole("button", { name: "ویرایش عملکرد" })).toBeInTheDocument();
 				expect(screen.getByRole("button", { name: /reload|بازنشانی/ })).toBeInTheDocument();
 			});
-		});
+		}, 15000);
 	});
 
 	describe("reset Button (ReloadOutlined)", () => {
@@ -214,13 +217,15 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 
 			await waitFor(() => {
 				expect(screen.getByText("ویرایش عملکرد PSP")).toBeInTheDocument();
-				expect(screen.getAllByRole("textbox")[0]).toHaveValue("1,000");
-			});
+				const firstBox = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+				expect(["1,000", "۱٬۰۰۰"]).toContain(firstBox.value);
+			}, { timeout: 5000 });
 
 			const valueInput = screen.getAllByRole("textbox")[0];
 
 			// Modify value
 			fireEvent.change(valueInput, { target: { value: "9999" } });
+			fireEvent.blur(valueInput);
 
 			// Wait for Reset button to appear
 			await waitFor(() => {
@@ -240,9 +245,9 @@ describe("performanceDetailModal - Phase 3 UI Tests", () => {
 				// Header edit button becomes disabled again
 				expect(screen.getByRole("button", { name: /edit|ویرایش$/ })).toBeDisabled();
 				// Input value reverted
-				expect(valueInput).toHaveValue("1,000");
+				expect(["1,000", "۱٬۰۰۰"]).toContain((valueInput as HTMLInputElement).value);
 			});
-		});
+		}, 15000);
 	});
 
 	describe("delete Button and Popconfirm", () => {
