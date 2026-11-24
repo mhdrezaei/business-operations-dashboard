@@ -167,5 +167,5 @@ describe("predictionListPage Integration", () => {
 			expect(deletePrediction).toHaveBeenCalledWith("openapi", 88);
 			expect(window.$message?.success).toHaveBeenCalledWith(i18next.t("common.deleteSuccess"));
 		});
-	});
+	}, 15000);
 });

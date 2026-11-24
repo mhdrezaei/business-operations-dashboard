@@ -43,11 +43,6 @@ vi.mock("#src/utils/request/error-response", () => ({
 describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 	let queryClient: QueryClient;
 
-	const mockCompanyTypes = [
-		{ label: "اپراتور اول", value: "operator_a" },
-		{ label: "اپراتور دوم", value: "operator_b" },
-	];
-
 	const mockGapsResponse: Partial<PerformanceGapsResponse> = {
 		performance_months_by_year: {
 			1403: [1, 2, 3],
@@ -114,7 +109,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			<TrafficUpdateTemplateModal
 				open={true}
 				serviceId={10}
-				companyTypeOptions={mockCompanyTypes}
+				companyType="operator_a"
 				onClose={vi.fn()}
 			/>,
 			{ wrapper: createWrapper() },
@@ -123,15 +118,9 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 		await screen.findByText("ویرایش تمپلیت عملکرد ترافیک");
 
 		const selects = document.querySelectorAll(".traffic-update-template-period .ant-select-selector");
-		expect(selects.length).toBe(3);
+		expect(selects.length).toBe(2);
 
-		// Year and month should initially be disabled
-		expect(document.querySelectorAll(".traffic-update-template-period .ant-select-disabled").length).toBeGreaterThanOrEqual(1);
-
-		// 1. Select company type (Operator A)
-		await selectOption(selects[0], "اپراتور اول");
-
-		// Gaps query should be triggered with selected companyType
+		// Gaps query should be triggered with companyType
 		await waitFor(() => {
 			expect(performanceGapsQuery).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -141,15 +130,15 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			);
 		});
 
-		// 2. Open Year dropdown and verify years from mockGapsResponse (1403, 1404)
-		await selectOption(selects[1], "1403");
+		// 1. Open Year dropdown and verify years from mockGapsResponse (1403, 1404)
+		await selectOption(selects[0], "1403");
 
-		// 3. Open Month dropdown and verify months (1, 2, 3 correspond to Farvardin, Ordibehesht, Khordad)
+		// 2. Open Month dropdown and verify months (1, 2, 3 correspond to Farvardin, Ordibehesht, Khordad)
 		const month1Label = MONTH_OPTIONS.find(m => m.value === 1)?.label ?? "فروردین";
 		const month2Label = MONTH_OPTIONS.find(m => m.value === 2)?.label ?? "اردیبهشت";
 		const month3Label = MONTH_OPTIONS.find(m => m.value === 3)?.label ?? "خرداد";
 
-		fireEvent.mouseDown(selects[2]);
+		fireEvent.mouseDown(selects[1]);
 		expect((await screen.findAllByText(month1Label)).length).toBeGreaterThan(0);
 		expect((await screen.findAllByText(month2Label)).length).toBeGreaterThan(0);
 		expect((await screen.findAllByText(month3Label)).length).toBeGreaterThan(0);
@@ -159,7 +148,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 		expect(screen.queryByText(month4Label)).not.toBeInTheDocument();
 
 		// Select month 1
-		await selectOption(selects[2], month1Label);
+		await selectOption(selects[1], month1Label);
 	});
 
 	it("2. validates download button state and triggers downloadTrafficUpdateTemplate", async () => {
@@ -170,7 +159,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			<TrafficUpdateTemplateModal
 				open={true}
 				serviceId={15}
-				companyTypeOptions={mockCompanyTypes}
+				companyType="operator_b"
 				onClose={vi.fn()}
 			/>,
 			{ wrapper: createWrapper() },
@@ -179,13 +168,10 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 		await screen.findByText("ویرایش تمپلیت عملکرد ترافیک");
 
 		const downloadBtn = screen.getByRole("button", { name: /دانلود/ });
-		// Initially disabled because companyType, year, month are not selected
+		// Initially disabled because year, month are not selected
 		expect(downloadBtn).toBeDisabled();
 
 		const selects = document.querySelectorAll(".traffic-update-template-period .ant-select-selector");
-
-		// Select company type
-		await selectOption(selects[0], "اپراتور دوم");
 
 		await waitFor(() => {
 			expect(performanceGapsQuery).toHaveBeenCalledWith(
@@ -196,11 +182,11 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 		});
 
 		// Select year 1404
-		await selectOption(selects[1], "1404");
+		await selectOption(selects[0], "1404");
 
 		// Select month 4
 		const month4Label = MONTH_OPTIONS.find(m => m.value === 4)?.label ?? "تیر";
-		await selectOption(selects[2], month4Label);
+		await selectOption(selects[1], month4Label);
 
 		// Now download button should be enabled
 		await waitFor(() => {
@@ -242,7 +228,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			<TrafficUpdateTemplateModal
 				open={true}
 				serviceId={20}
-				companyTypeOptions={mockCompanyTypes}
+				companyType="operator_a"
 				onClose={vi.fn()}
 				onUploaded={onUploaded}
 			/>,
@@ -256,9 +242,6 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 
 		const selects = document.querySelectorAll(".traffic-update-template-period .ant-select-selector");
 
-		// 1. Select company type, year, month
-		await selectOption(selects[0], "اپراتور اول");
-
 		await waitFor(() => {
 			expect(performanceGapsQuery).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -267,10 +250,10 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			);
 		});
 
-		await selectOption(selects[1], "1403");
+		await selectOption(selects[0], "1403");
 
 		const month2Label = MONTH_OPTIONS.find(m => m.value === 2)?.label ?? "اردیبهشت";
-		await selectOption(selects[2], month2Label);
+		await selectOption(selects[1], month2Label);
 
 		// 2. Select file in Upload.Dragger
 		const fileInput = document.querySelector("input[type=\"file\"]") as HTMLInputElement;
@@ -325,7 +308,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			<TrafficUpdateTemplateModal
 				open={true}
 				serviceId={25}
-				companyTypeOptions={mockCompanyTypes}
+				companyType="operator_b"
 				onClose={vi.fn()}
 			/>,
 			{ wrapper: createWrapper() },
@@ -335,8 +318,6 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 
 		const selects = document.querySelectorAll(".traffic-update-template-period .ant-select-selector");
 
-		await selectOption(selects[0], "اپراتور دوم");
-
 		await waitFor(() => {
 			expect(performanceGapsQuery).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -345,10 +326,10 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			);
 		});
 
-		await selectOption(selects[1], "1404");
+		await selectOption(selects[0], "1404");
 
 		const month5Label = MONTH_OPTIONS.find(m => m.value === 5)?.label ?? "مرداد";
-		await selectOption(selects[2], month5Label);
+		await selectOption(selects[1], month5Label);
 
 		const fileInput = document.querySelector("input[type=\"file\"]") as HTMLInputElement;
 		const dummyFile = new File(["dummy"], "test.xlsx", {
@@ -374,7 +355,7 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			<TrafficUpdateTemplateModal
 				open={true}
 				serviceId={30}
-				companyTypeOptions={mockCompanyTypes}
+				companyType="operator_a"
 				onClose={onClose}
 			/>,
 			{ wrapper: createWrapper() },
@@ -384,8 +365,6 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 
 		const selects = document.querySelectorAll(".traffic-update-template-period .ant-select-selector");
 
-		await selectOption(selects[0], "اپراتور اول");
-
 		await waitFor(() => {
 			expect(performanceGapsQuery).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -394,17 +373,13 @@ describe("trafficUpdateTemplateModal - Phase 5 UI Tests", () => {
 			);
 		});
 
+		await selectOption(selects[0], "1403");
+
 		// Click close button in modal header
 		const closeBtn = document.querySelector(".ant-modal-close") as HTMLButtonElement;
 		expect(closeBtn).toBeInTheDocument();
 		fireEvent.click(closeBtn);
 
 		expect(onClose).toHaveBeenCalledTimes(1);
-
-		// Year select should be disabled again because resetState() set companyType to null
-		await waitFor(() => {
-			const reloadedSelects = document.querySelectorAll(".traffic-update-template-period .ant-select");
-			expect(reloadedSelects[1].className).toContain("ant-select-disabled");
-		});
 	});
 });

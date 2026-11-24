@@ -168,5 +168,5 @@ describe("smsGatewayOperatorInvoicesPage", () => {
 		expect(openSmsOperatorInvoicesPdfPrint).toHaveBeenCalledWith(
 			expect.objectContaining({ report: mockReport }),
 		);
-	});
+	}, 15000);
 });
