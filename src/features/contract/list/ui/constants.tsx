@@ -3,7 +3,6 @@ import type { ProColumns } from "@ant-design/pro-components";
 import type { TFunction } from "i18next";
 import type { ContractListItemType } from "../model/contracts.list.types";
 import { toPersianDigits } from "#src/utils/formated";
-import { Tag } from "antd";
 import { isSmsVendorCompany, pickCompanyTypeToken } from "../../shared/utils";
 import { formatContractMonth, getContractListUserName } from "../model/contract-list";
 import { formatHistoryDate } from "./components/contract-approval-history.utils";
@@ -42,7 +41,7 @@ export interface GetContractColumnsArgs {
 const multiSort = (priority: number) => ({ multiple: priority });
 
 function renderCountCell(value: number | undefined) {
-	return <Tag bordered={false}>{value ?? 0}</Tag>;
+	return <span className="ant-tag ant-tag-borderless font-mono">{value ?? 0}</span>;
 }
 
 function toValueEnum(options: Array<{ label: any, value: any }>) {
@@ -235,7 +234,7 @@ export function getContractColumns({
 			},
 			formItemProps: { label: t("contract.list.filter.contractKind") },
 			fieldProps: { allowClear: true, placeholder: t("contract.list.filter.allContracts") },
-			render: (_, r) => <Tag>{r.is_official === false ? t("contract.createPanel.unofficial") : t("contract.createPanel.official")}</Tag>,
+			render: (_, r) => <span className="ant-tag">{r.is_official === false ? t("contract.createPanel.unofficial") : t("contract.createPanel.official")}</span>,
 		},
 
 		{
@@ -290,7 +289,7 @@ export function getContractColumns({
 			search: false,
 			align: "center",
 			sorter: multiSort(9),
-			render: (_, record) => record.real_signed_at ? <Tag bordered={false} color="processing">{formatHistoryDate(record.real_signed_at)}</Tag> : "-",
+			render: (_, record) => record.real_signed_at ? <span className="ant-tag ant-tag-borderless ant-tag-processing">{formatHistoryDate(record.real_signed_at)}</span> : "-",
 		},
 
 		{

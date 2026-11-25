@@ -135,8 +135,7 @@ export default function ContainerLayout() {
 					...(isRTL ? { paddingRight: computedSidebarWidth } : { paddingLeft: computedSidebarWidth }),
 				}}
 				className={cn(
-					// no padding transition: animating it re-lays out the whole page every frame while the sidebar collapses
-					"flex flex-col gap-3 flex-1 min-h-0",
+					"flex flex-col gap-3 flex-1 min-h-0 transition-[padding] duration-200 ease-in-out",
 				)}
 			>
 
