@@ -89,6 +89,7 @@ export function PerformanceReportPage() {
 	const { getPermittedCompanyTypes, getPermittedServiceIds } = useAccess();
 
 	const actionRef = useRef<ActionType>(null);
+	const currentPageRef = useRef(1);
 	const formRef = useRef<ProFormInstance | undefined>(undefined);
 
 	const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
@@ -1107,8 +1108,12 @@ export function PerformanceReportPage() {
 		companyOptions.length,
 	].join("|");
 
+	// A new filter set must start from page 1: keeping a stale page makes the API answer 404 "Invalid page".
 	useEffect(() => {
-		actionRef.current?.reload?.();
+		if (currentPageRef.current > 1)
+			actionRef.current?.setPageInfo?.({ current: 1 });
+		else
+			actionRef.current?.reload?.();
 	}, [reportFilterKey]);
 
 	const reportTitle = selectedServiceName
@@ -1210,6 +1215,7 @@ export function PerformanceReportPage() {
 				request={async (params) => {
 					const current = params.current ?? 1;
 					const pageSize = params.pageSize ?? 20;
+					currentPageRef.current = current;
 					const reportRequest = isDefaultConversionRatioInvalid ? null : buildReportRequest(current, pageSize);
 					if (!reportRequest) {
 						setSummary(null);
