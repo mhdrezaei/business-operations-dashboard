@@ -41,7 +41,7 @@ export function DateTimeDisplay({ className, sidebarCollapsed = false, onToggleC
 
 	return (
 		<div className={cn(
-			"overflow-hidden px-4 py-4 transition-all duration-300 ease-in-out",
+			"overflow-hidden px-4 py-4 transition-all duration-200 ease-in-out",
 			sidebarCollapsed && "px-1",
 			className,
 		)}

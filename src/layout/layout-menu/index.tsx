@@ -156,12 +156,12 @@ export default function LayoutMenu({
 		// اگر آکاردئون فعال باشد، بايد منو خودکار باز شود
 		if (autoExpandCurrentMenu) {
 			return {
-				openKeys,
+				openKeys: sidebarCollapsed ? [] : openKeys,
 				onOpenChange: handleOpenChange,
 			};
 		}
 		return {};
-	}, [autoExpandCurrentMenu, openKeys, handleOpenChange]);
+	}, [autoExpandCurrentMenu, openKeys, handleOpenChange, sidebarCollapsed]);
 
 	/**
 	 * وقتي منوي کناري باز است، منوي فعال را خودکار باز کن
@@ -195,33 +195,35 @@ export default function LayoutMenu({
 		updateOpenKeys();
 	}, [updateOpenKeys]);
 
+	const menuThemeConfig = useMemo(() => ({
+		components: {
+			Menu: mode === "horizontal" && headerBackgroundColor
+				? {
+					// Submenu popup background
+					subMenuItemBg: headerBackgroundColor,
+					// Horizontal menu item border radius
+					horizontalItemBorderRadius: 8,
+					// Horizontal item margin
+					itemMarginInline: 4,
+					// Item padding
+					itemPaddingInline: 12,
+				}
+				: sidebarStyle
+					? {
+						itemHeight: 48,
+						itemMarginBlock: 5,
+						itemMarginInline: 8,
+						itemBorderRadius: 12,
+						subMenuItemBorderRadius: 12,
+						collapsedIconSize: 24,
+					}
+					: {},
+		},
+	}), [mode, headerBackgroundColor, sidebarStyle]);
+
 	return (
 		<ConfigProvider
-			theme={{
-				components: {
-					Menu: mode === "horizontal" && headerBackgroundColor
-						? {
-							// Submenu popup background
-							subMenuItemBg: headerBackgroundColor,
-							// Horizontal menu item border radius
-							horizontalItemBorderRadius: 8,
-							// Horizontal item margin
-							itemMarginInline: 4,
-							// Item padding
-							itemPaddingInline: 12,
-						}
-						: sidebarStyle
-							? {
-								itemHeight: 48,
-								itemMarginBlock: 5,
-								itemMarginInline: 8,
-								itemBorderRadius: 12,
-								subMenuItemBorderRadius: 12,
-								collapsedIconSize: 24,
-							}
-							: {},
-				},
-			}}
+			theme={menuThemeConfig}
 		>
 			<Menu
 				/**

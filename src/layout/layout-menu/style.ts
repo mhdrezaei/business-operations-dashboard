@@ -25,6 +25,9 @@ export const useStyles = createUseStyles(({ token }) => ({
 			color: token.colorTextSecondary,
 			transition: "color 0.2s ease, background-color 0.2s ease",
 		},
+		"& .ant-menu-title-content": {
+			transition: "opacity 0.2s ease",
+		},
 		"& .ant-menu-item:hover, & .ant-menu-submenu-title:hover": {
 			color: token.colorPrimary,
 		},
@@ -40,7 +43,7 @@ export const useStyles = createUseStyles(({ token }) => ({
 		},
 		"&.ant-menu-inline:not(.ant-menu-inline-collapsed) .ant-menu-title-content": {
 			whiteSpace: "normal",
-			overflow: "visible",
+			overflow: "hidden",
 			textOverflow: "clip",
 		},
 		"&.ant-menu-inline-collapsed .ant-menu-item-icon, &.ant-menu-inline-collapsed .ant-menu-submenu-title .ant-menu-item-icon": {
@@ -83,6 +86,7 @@ export const useStyles = createUseStyles(({ token }) => ({
 		},
 		"& .ant-menu-submenu-arrow": {
 			color: "inherit",
+			transition: "transform 0.2s ease, opacity 0.2s ease",
 		},
 		"& .ant-menu-item-selected": {
 			backgroundColor: `${token.Menu?.itemSelectedBg ?? token.colorPrimaryBg} !important`,

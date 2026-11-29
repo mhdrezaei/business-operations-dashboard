@@ -24,7 +24,7 @@ export function useMenu() {
 	const { isMixedNav, isTwoColumnNav } = useLayout();
 	const navigate = useNavigate();
 	const { t } = useTranslation();
-	const translatedMenus = translateMenus(wholeMenus, t);
+	const translatedMenus = useMemo(() => translateMenus(wholeMenus, t), [wholeMenus, t]);
 
 	const { pathname } = useCurrentRoute();
 	const matches = useMatches();

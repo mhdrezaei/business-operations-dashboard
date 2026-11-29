@@ -3,7 +3,7 @@ import { useLanguage, usePreferences } from "#src/hooks";
 
 import { theme as antdTheme, ConfigProvider } from "antd";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { headerHeight } from "../constants";
 
 export interface LayoutSidebarProps {
@@ -33,13 +33,15 @@ export default function LayoutSidebar({ children, computedSidebarWidth }: Layout
 		setPreferences("sidebarCollapsed", !sidebarCollapsed);
 	};
 
+	const sidebarThemeConfig = useMemo(() => ({
+		algorithm: isFixedDarkTheme
+			? antdTheme.darkAlgorithm
+			: antdTheme.defaultAlgorithm,
+	}), [isFixedDarkTheme]);
+
 	return (
 		<ConfigProvider
-			theme={{
-				algorithm: isFixedDarkTheme
-					? antdTheme.darkAlgorithm
-					: antdTheme.defaultAlgorithm,
-			}}
+			theme={sidebarThemeConfig}
 		>
 			<aside
 				style={
@@ -48,7 +50,7 @@ export default function LayoutSidebar({ children, computedSidebarWidth }: Layout
 						backgroundColor: "transparent",
 					}
 				}
-				className={`fixed ${isStickTop ? "top-0" : "top-20"} bottom-0 flex flex-col ${isRTL ? "right-3" : "left-3"} overflow-x-hidden overflow-y-auto transition-all`}
+				className={`fixed ${isStickTop ? "top-0" : "top-20"} bottom-0 flex flex-col ${isRTL ? "right-3" : "left-3"} overflow-x-hidden overflow-y-auto transition-[width,top] duration-200 ease-in-out will-change-[width]`}
 			>
 				{/* <Logo sidebarCollapsed={sidebarCollapsed} /> */}
 				<div className="h-full overflow-hidden">

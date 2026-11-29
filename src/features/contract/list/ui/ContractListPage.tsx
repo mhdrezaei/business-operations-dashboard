@@ -4,40 +4,36 @@ import type { ContractServicePath } from "../../api/contracts.api";
 import type { ContractCreateRouteState } from "../../shared/utils/contract-routes";
 import type { ContractListFormParams } from "../model/contract-list";
 import type { ContractListItemType } from "../model/contracts.list.types";
-import { BasicButton, BasicContent, BasicTable } from "#src/components";
+import { BasicContent, BasicTable } from "#src/components";
 import { sortToOrdering } from "#src/components/basic-table/sort";
 
 import { ContractAdditionalInfoModal } from "#src/features/contract/additional-info";
 import { companiesByServiceQuery, servicesQuery } from "#src/features/contract/shared/queries/contract.queries";
 import { useAccess } from "#src/hooks";
-import { TableActionDownloadIcon, TableActionEditIcon, TableActionEyeIcon, TableActionTrashIcon } from "#src/icons";
 import { isServerErrorHandled } from "#src/utils/request/error-response";
-import { ExclamationCircleOutlined, FileProtectOutlined, PlusCircleOutlined, PrinterOutlined } from "@ant-design/icons";
+import { ExclamationCircleOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Modal, Popconfirm, theme } from "antd";
+import { App, Button, Modal, theme } from "antd";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { checkOfficialPdfStatus, fetchContractDetail, fetchContractPrintData, fetchContractsList, fetchDeleteContract, fetchSignFlowPreview } from "../../api/contracts.api";
 import { getContractAccessCompanyType } from "../../shared/model/company-type-options";
 import { isTelecomFrameCode } from "../../shared/services/telecom-frame/telecom-frame.types";
 import { companyTypeMatches, pickCompanyTypeToken } from "../../shared/utils";
-import { buildContractEditPath } from "../../shared/utils/contract-routes";
 import { buildGuaranteeAddendumOptions } from "../model/contract-addenda-tree";
 import {
 	CONTRACT_LIST_DEFAULT_PAGE_SIZE,
 	CONTRACT_LIST_PAGE_SIZE_OPTIONS,
 	CONTRACT_LIST_SORT_ALIASES,
-	getContractDeleteWarnings,
-	getContractPdfBlockReason,
 	resolveListServicePath,
 	toContractListQuery,
 	toFilterFormValues,
 } from "../model/contract-list";
 import { useContractAddendaTableStyles } from "./components/contract-addenda-table.styles";
 import { ContractAddendaExpandedRow } from "./components/ContractAddendaExpandedRow";
-import { ContractDeleteConfirmTitle } from "./components/ContractDeleteConfirmTitle";
+import { ContractRowActionsCell } from "./components/ContractRowActionsCell";
 import { ContractTemplatePrintModal } from "./components/ContractTemplatePrintModal";
 import { SignFlowPreviewModal } from "./components/SignFlowPreviewModal";
 import { getContractColumns } from "./constants";
@@ -124,8 +120,8 @@ export default function ContractListPage() {
 		return m;
 	}, [services.data]);
 
-	const resolveServicePath = (row: ContractListItemType): ContractServicePath =>
-		resolveListServicePath(row, serviceCodeById.get(Number(row.service_id)));
+	const resolveServicePath = useCallback((row: ContractListItemType): ContractServicePath =>
+		resolveListServicePath(row, serviceCodeById.get(Number(row.service_id))), [serviceCodeById]);
 
 	const additionalInfoService = additionalInfoRecord ? resolveServicePath(additionalInfoRecord) : null;
 	const additionalInfoDetail = useQuery({
@@ -139,10 +135,10 @@ export default function ContractListPage() {
 		[additionalInfoDetail.data, additionalInfoService],
 	);
 	// the list rows carry no service name, but the contract PDF prints it
-	const withServiceName = (row: ContractListItemType): ContractListItemType => ({
+	const withServiceName = useCallback((row: ContractListItemType): ContractListItemType => ({
 		...row,
 		service_name: (services.data?.results ?? []).find((service: any) => Number(service?.id) === Number(row.service_id))?.name ?? row.service_name,
-	});
+	}), [services.data]);
 
 	const selectedService = useMemo(() => {
 		if (!selectedServiceId)
@@ -226,7 +222,7 @@ export default function ContractListPage() {
 			sms_party: undefined,
 		});
 	};
-	const getRowCompanyType = (row: ContractListItemType) => pickCompanyTypeToken(row.company_type);
+	const getRowCompanyType = useCallback((row: ContractListItemType) => pickCompanyTypeToken(row.company_type), []);
 
 	// Single-option filters are picked automatically (old behaviour); the form is re-submitted to apply them.
 	const autoSelectFilter = (values: Record<string, string | number>) => {
@@ -256,20 +252,37 @@ export default function ContractListPage() {
 			autoSelectFilter({ company_id: companyOptions[0].value });
 	}, [isCompanyDisabled, companyOptions]);
 
-	const getRowAccessCompanyType = (row: ContractListItemType) => getContractAccessCompanyType(resolveServicePath(row), getRowCompanyType(row));
-	const canViewRow = (row: ContractListItemType) =>
-		hasDomainPermissionByServiceId("contracts", "view", Number(row.service_id), getRowAccessCompanyType(row));
-	const canUpdateRow = (row: ContractListItemType) =>
-		hasDomainPermissionByServiceId("contracts", "update", Number(row.service_id), getRowAccessCompanyType(row));
-	const canDeleteRow = (row: ContractListItemType) =>
-		hasDomainPermissionByServiceId("contracts", "delete", Number(row.service_id), getRowAccessCompanyType(row));
-	const canCreateRow = (row: ContractListItemType) =>
-		hasDomainPermissionByServiceId("contracts", "create", Number(row.service_id), getRowAccessCompanyType(row));
-	const canSignRow = (row: ContractListItemType) =>
-		hasDomainPermissionByServiceId("contracts", "sign", Number(row.service_id), getRowAccessCompanyType(row))
-		|| hasDomainPermissionByServiceId("contracts", "update", Number(row.service_id), getRowAccessCompanyType(row));
+	const getRowAccessCompanyType = useCallback((row: ContractListItemType) => getContractAccessCompanyType(resolveServicePath(row), getRowCompanyType(row)), [getRowCompanyType, resolveServicePath]);
 
-	const handleDeleteRow = async (row: ContractListItemType, action?: ProCoreActionType<object>) => {
+	const rowPermissionsCache = useMemo(() => new Map<string, {
+		canView: boolean
+		canUpdate: boolean
+		canDelete: boolean
+		canCreate: boolean
+		canSign: boolean
+	}>(), [hasDomainPermissionByServiceId]);
+
+	const getRowPermissions = useCallback((row: ContractListItemType) => {
+		const serviceId = Number(row.service_id);
+		const accessCompanyType = getRowAccessCompanyType(row);
+		const cacheKey = `${serviceId}:${accessCompanyType}`;
+		let cached = rowPermissionsCache.get(cacheKey);
+		if (!cached) {
+			const canView = hasDomainPermissionByServiceId("contracts", "view", serviceId, accessCompanyType);
+			const canUpdate = hasDomainPermissionByServiceId("contracts", "update", serviceId, accessCompanyType);
+			const canDelete = hasDomainPermissionByServiceId("contracts", "delete", serviceId, accessCompanyType);
+			const canCreate = hasDomainPermissionByServiceId("contracts", "create", serviceId, accessCompanyType);
+			const canSign = hasDomainPermissionByServiceId("contracts", "sign", serviceId, accessCompanyType) || canUpdate;
+			cached = { canView, canUpdate, canDelete, canCreate, canSign };
+			rowPermissionsCache.set(cacheKey, cached);
+		}
+		return cached;
+	}, [getRowAccessCompanyType, hasDomainPermissionByServiceId, rowPermissionsCache]);
+
+	const canDeleteRow = useCallback((row: ContractListItemType) => getRowPermissions(row).canDelete, [getRowPermissions]);
+	const canSignRow = useCallback((row: ContractListItemType) => getRowPermissions(row).canSign, [getRowPermissions]);
+
+	const handleDeleteRow = useCallback(async (row: ContractListItemType, action?: ProCoreActionType<object>) => {
 		if (!canDeleteRow(row)) {
 			window.$message?.warning(t("contract.list.message.noDeleteAccess"));
 			return;
@@ -277,9 +290,9 @@ export default function ContractListPage() {
 		await fetchDeleteContract(resolveServicePath(row), row.id);
 		await action?.reload?.();
 		window.$message?.success(t("common.deleteSuccess"));
-	};
+	}, [canDeleteRow, resolveServicePath, t]);
 
-	const handleDownloadPdf = async (row: ContractListItemType) => {
+	const handleDownloadPdf = useCallback(async (row: ContractListItemType) => {
 		setDownloadingPdfId(row.id);
 		try {
 			const detail = await fetchContractDetail(resolveServicePath(row), row.id);
@@ -295,9 +308,9 @@ export default function ContractListPage() {
 		finally {
 			setDownloadingPdfId(null);
 		}
-	};
+	}, [resolveServicePath, t, withServiceName]);
 
-	const showActiveSignFlowModal = (signFlowId: number | string | null) => {
+	const showActiveSignFlowModal = useCallback((signFlowId: number | string | null) => {
 		const confirmFn = modal?.confirm ?? window.$modal?.confirm ?? Modal.confirm;
 		confirmFn({
 			title: t("contract.list.activeSignFlow.title"),
@@ -314,9 +327,9 @@ export default function ContractListPage() {
 				}
 			},
 		});
-	};
+	}, [modal, navigate, t]);
 
-	const handleSignFlowClick = async (record: ContractListItemType, addendumGroupId?: string | null) => {
+	const handleSignFlowClick = useCallback(async (record: ContractListItemType, addendumGroupId?: string | null) => {
 		try {
 			const service = resolveServicePath(record);
 			const printData = await fetchContractPrintData(service, record.id, addendumGroupId);
@@ -379,7 +392,7 @@ export default function ContractListPage() {
 		finally {
 			setSignFlowLoading(false);
 		}
-	};
+	}, [resolveServicePath, showActiveSignFlowModal, t]);
 
 	const baseColumns = useMemo(
 		() =>
@@ -432,6 +445,22 @@ export default function ContractListPage() {
 		],
 	);
 
+	const handleNavigateNew = useCallback((state: ContractCreateRouteState) => {
+		navigate("/contracts/new", { state });
+	}, [navigate]);
+
+	const handleNavigateEdit = useCallback((path: string) => {
+		navigate(path);
+	}, [navigate]);
+
+	const handleNavigatePreview = useCallback((path: string) => {
+		navigate(path);
+	}, [navigate]);
+
+	const handleOpenAdditionalInfo = useCallback((record: ContractListItemType) => {
+		setAdditionalInfoRecord(record);
+	}, []);
+
 	const columns: ProColumns<ContractListItemType>[] = useMemo(() => {
 		return [
 			...baseColumns,
@@ -439,123 +468,70 @@ export default function ContractListPage() {
 				title: t("common.action"),
 				valueType: "option",
 				key: "option",
-				width: 160,
+				width: 180,
 				fixed: "right",
 				align: "center",
-
-				render: (_, record, __, action) => {
-					const actions = [] as React.ReactNode[];
-					const service = resolveServicePath(record);
-					const companyType = getRowCompanyType(record) ?? "";
-
-					const pdfBlockReason = getContractPdfBlockReason(service, record.is_official);
-
-					if (canCreateRow(record)) {
-						const isSmsVendorRow = service === "sms/vendor";
-						actions.push(
-							<BasicButton
-								key="create"
-								type="link"
-								size="large"
-								title={t("contract.list.actions.createFromRow")}
-								icon={<PlusCircleOutlined />}
-								onClick={() => navigate("/contracts/new", {
-									state: {
-										serviceId: record.service_id,
-										companyId: isSmsVendorRow ? null : record.company_id,
-										companyType: companyType || null,
-										counterpartyType: isSmsVendorRow ? "gov_ops" : service === "sms/client" ? "partners" : null,
-									} satisfies ContractCreateRouteState,
-								})}
-							/>,
-						);
-					}
-
-					if (canUpdateRow(record)) {
-						actions.push(
-							<BasicButton
-								key="edit"
-								type="link"
-								size="large"
-								title={t("contract.list.actions.edit")}
-								icon={<TableActionEditIcon />}
-								onClick={() => {
-									navigate(buildContractEditPath({ contractId: record.id, service, serviceId: record.service_id, companyType }));
-								}}
-							/>,
-						);
-					}
-
-					if (canViewRow(record)) {
-						actions.push(
-							<BasicButton
-								key="preview"
-								type="link"
-								size="large"
-								title={t("contract.list.actions.preview")}
-								icon={<TableActionEyeIcon />}
-								onClick={() => navigate(`/contracts/${record.id}/preview?service=${encodeURIComponent(service)}&serviceId=${record.service_id}&companyType=${encodeURIComponent(companyType)}`)}
-							/>,
-						);
-
-						actions.push(
-							<BasicButton
-								key="additional-info"
-								type="link"
-								size="large"
-								title={t("contract.additionalInfo.panelTitle", "اطلاعات تکمیلی و تضمین‌ها")}
-								icon={<FileProtectOutlined />}
-								onClick={() => setAdditionalInfoRecord(record)}
-							/>,
-						);
-
-						actions.push(
-							<BasicButton
-								key="pdf"
-								type="link"
-								size="large"
-								title={pdfBlockReason ? t(`contract.list.pdfDisabled.${pdfBlockReason}`) : t("contract.list.actions.downloadPdf")}
-								icon={<TableActionDownloadIcon />}
-								disabled={pdfBlockReason !== null}
-								loading={downloadingPdfId === record.id}
-								onClick={() => handleDownloadPdf(record)}
-							/>,
-						);
-					}
-
-					if (canSignRow(record)) {
-						actions.push(
-							<BasicButton
-								key="print"
-								type="link"
-								size="large"
-								title={t("contract.list.actions.print")}
-								icon={<PrinterOutlined />}
-								onClick={() => handleSignFlowClick(record)}
-							/>,
-						);
-					}
-
-					if (canDeleteRow(record)) {
-						actions.push(
-							<Popconfirm
-								key="delete"
-								title={<ContractDeleteConfirmTitle title={t("common.confirmDelete")} warnings={getContractDeleteWarnings(record)} />}
-								okText={t("common.confirm")}
-								cancelText={t("common.cancel")}
-								onConfirm={() => handleDeleteRow(record, action)}
-							>
-								<BasicButton type="link" size="large" title={t("contract.edit.delete")} icon={<TableActionTrashIcon />}>
-								</BasicButton>
-							</Popconfirm>,
-						);
-					}
-
-					return actions;
-				},
+				render: (_, record, __, action) => (
+					<ContractRowActionsCell
+						record={record}
+						action={action}
+						service={resolveServicePath(record)}
+						companyType={getRowCompanyType(record) ?? ""}
+						perms={getRowPermissions(record)}
+						isDownloadingPdf={downloadingPdfId === record.id}
+						onNew={handleNavigateNew}
+						onEdit={handleNavigateEdit}
+						onPreview={handleNavigatePreview}
+						onAdditionalInfo={handleOpenAdditionalInfo}
+						onDownloadPdf={handleDownloadPdf}
+						onSignFlow={handleSignFlowClick}
+						onDelete={handleDeleteRow}
+						t={t}
+					/>
+				),
 			},
 		];
-	}, [baseColumns, downloadingPdfId, t]);
+	}, [
+		baseColumns,
+		downloadingPdfId,
+		getRowCompanyType,
+		getRowPermissions,
+		handleDeleteRow,
+		handleDownloadPdf,
+		handleNavigateEdit,
+		handleNavigateNew,
+		handleNavigatePreview,
+		handleOpenAdditionalInfo,
+		handleSignFlowClick,
+		resolveServicePath,
+		t,
+	]);
+
+	const expandableConfig = useMemo(() => ({
+		columnWidth: token.controlHeight,
+		rowExpandable: (record: ContractListItemType) => Number(record.addenda_count) > 0,
+		expandedRowRender: (record: ContractListItemType) => (
+			<ContractAddendaExpandedRow
+				contract={withServiceName(record)}
+				service={resolveServicePath(record)}
+				onPrint={canSignRow(record) ? addendumGroupId => handleSignFlowClick(record, addendumGroupId) : undefined}
+			/>
+		),
+	}), [token.controlHeight, serviceCodeById, services.data]);
+
+	const paginationConfig = useMemo(() => ({
+		defaultPageSize: CONTRACT_LIST_DEFAULT_PAGE_SIZE,
+		pageSizeOptions: CONTRACT_LIST_PAGE_SIZE_OPTIONS,
+	}), []);
+
+	const columnsStateConfig = useMemo(() => ({
+		persistenceKey: "contract-list-columns",
+		persistenceType: "localStorage" as const,
+	}), []);
+
+	const searchConfig = useMemo(() => ({
+		defaultCollapsed: false,
+	}), []);
 
 	return (
 		<BasicContent className="h-full">
@@ -566,22 +542,10 @@ export default function ContractListPage() {
 				tableSubtitle={t("contract.list.page.tableSubtitle")}
 				rowKey="id"
 				columns={columns}
-				expandable={{
-					columnWidth: token.controlHeight,
-					rowExpandable: record => Number(record.addenda_count) > 0,
-					expandedRowRender: record => (
-						<ContractAddendaExpandedRow
-							contract={withServiceName(record)}
-							service={resolveServicePath(record)}
-							onPrint={canSignRow(record) ? addendumGroupId => handleSignFlowClick(record, addendumGroupId) : undefined}
-						/>
-					),
-				}}
+				expandable={expandableConfig}
 				actionRef={actionRef}
 				formRef={formRef}
-				search={{
-					defaultCollapsed: false,
-				}}
+				search={searchConfig}
 
 				onReset={() => {
 					formRef.current?.resetFields();
@@ -602,8 +566,8 @@ export default function ContractListPage() {
 						total: responseData.count,
 					};
 				}}
-				pagination={{ defaultPageSize: CONTRACT_LIST_DEFAULT_PAGE_SIZE, pageSizeOptions: CONTRACT_LIST_PAGE_SIZE_OPTIONS }}
-				columnsState={{ persistenceKey: "contract-list-columns", persistenceType: "localStorage" }}
+				pagination={paginationConfig}
+				columnsState={columnsStateConfig}
 				headerTitle={t("contract.tableTitle.listTitle")}
 				toolBarRender={() => {
 					if (!canCreateContracts) {
