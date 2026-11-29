@@ -13,6 +13,7 @@ import {
 	servicesQuery,
 	smsCommissionAgentsQuery,
 } from "#src/features/performance/shared/queries/performance.queries";
+import { getTrafficVolumeMode } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import { MONTH_OPTIONS } from "#src/features/performance/shared/ui/form/constants/jalali-date-options";
 import { useAccess } from "#src/hooks";
 import { getMainScrollContainer } from "#src/layout/constants";
@@ -49,6 +50,7 @@ import {
 	getReportDisplayMonth,
 	getReportServiceLayout,
 	getTrafficReportLayout,
+	getTrafficVolumeTitles,
 	hasOperatorLanguageAggregationOptions,
 	REPORT_FIELD_KEYS,
 	supportsOperatorLanguageAggregation,
@@ -488,10 +490,11 @@ export function PerformanceReportPage() {
 			{ key: "regionIncome", title: selectedFinancialColumnTitles.regionIncome, keys: REPORT_FIELD_KEYS.regionIncome },
 			{ key: "salesAgentIncome", title: selectedFinancialColumnTitles.salesAgentIncome, keys: REPORT_FIELD_KEYS.salesAgentIncome },
 		];
-		if (isTrafficService && valueByUnit.length === 0) {
+		const summaryTrafficMode = getTrafficVolumeMode(selectedCompanyType);
+		if (isTrafficService && valueByUnit.length === 0 && summaryTrafficMode !== "hidden") {
 			const receivedTraffic = pickSummaryValue(summary, [...REPORT_FIELD_KEYS.receivedTraffic]);
 			if (receivedTraffic != null)
-				items.push({ key: "receivedTraffic", label: t("performance.fields.traffic.receivedTraffic"), value: formatReportNumber(receivedTraffic) });
+				items.push({ key: "receivedTraffic", label: getTrafficVolumeTitles(t, summaryTrafficMode).received, value: formatReportNumber(receivedTraffic) });
 		}
 		if (isFinanceDepartment) {
 			[
@@ -849,6 +852,9 @@ export function PerformanceReportPage() {
 		? getTrafficReportLayout(selectedCompanyType)
 		: getTrafficReportLayout(null);
 
+	const trafficVolumeMode = isTrafficService ? getTrafficVolumeMode(selectedCompanyType) : "default";
+	const trafficVolumeTitles = getTrafficVolumeTitles(t, trafficVolumeMode);
+
 	const effectiveAuditColumns = !selectedServiceId || isAuditColumnsDisabled ? [] : selectedAuditColumns;
 
 	const exportExtraTitles = useMemo<ReportExportExtraTitles>(() => ({
@@ -898,12 +904,12 @@ export function PerformanceReportPage() {
 			salesAgentIncomeTitle: t("performance.columns.salesAgentIncome"),
 			contractUnitTitle: t("performance.columns.contractUnit"),
 			positionTitle: t("performance.columns.position"),
-			sentTrafficTitle: t("performance.fields.traffic.sentTraffic"),
-			receivedTrafficTitle: t("performance.fields.traffic.receivedTraffic"),
-			sentTrafficGbMonthTitle: t("performance.fields.traffic.sentTrafficWithUnit", { unit: "GB/month", interpolation: { escapeValue: false } }),
-			receivedTrafficGbMonthTitle: t("performance.fields.traffic.receivedTrafficWithUnit", { unit: "GB/month", interpolation: { escapeValue: false } }),
-			sentTrafficMbpsTitle: t("performance.fields.traffic.sentTrafficWithUnit", { unit: "Mbps" }),
-			receivedTrafficMbpsTitle: t("performance.fields.traffic.receivedTrafficWithUnit", { unit: "Mbps" }),
+			sentTrafficTitle: trafficVolumeTitles.sent,
+			receivedTrafficTitle: trafficVolumeTitles.received,
+			sentTrafficGbMonthTitle: trafficVolumeTitles.sentGbMonth,
+			receivedTrafficGbMonthTitle: trafficVolumeTitles.receivedGbMonth,
+			sentTrafficMbpsTitle: trafficVolumeTitles.sentMbps,
+			receivedTrafficMbpsTitle: trafficVolumeTitles.receivedMbps,
 			conversionRatioTitle: t("performance.columns.conversionRatio"),
 			datacenterTitle: t("performance.columns.datacenter"),
 			partnerTypeTitle: t("performance.columns.partnerType"),
@@ -920,6 +926,7 @@ export function PerformanceReportPage() {
 			ampereIncomeTitle: t("performance.columns.ampereIncome"),
 			trafficLocationLabelByValue: getTrafficLocationLabel,
 			trafficLayout,
+			trafficVolumeMode,
 			extraTitles: exportExtraTitles,
 			isSalesAgencyOutbound,
 			periodType: selectedPeriodType,

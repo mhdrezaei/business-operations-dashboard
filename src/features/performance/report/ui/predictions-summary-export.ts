@@ -28,6 +28,7 @@ export interface PredictionSummaryDisplayRow {
 	receivedTrafficGbMonth: unknown
 	trafficResourcesLabel: string
 	isTrafficCollocation: boolean
+	isPremiumTraffic: boolean
 	income: unknown
 	expense: unknown
 	profit: unknown
@@ -80,6 +81,18 @@ export function getMetricLabel(metric: PredictionSummaryMetric, t: TFunction) {
 	return t(METRIC_LABEL_KEYS[metric]);
 }
 
+/** Traffic volume metric titles; a PREMIUM-only table uses telecom/karashab instead of sent/received. */
+export function getTrafficMetricLabel(metric: "value" | "value_receive", premiumOnly: boolean, t: TFunction) {
+	if (premiumOnly)
+		return t(metric === "value" ? "performance.fields.traffic.telecomTraffic" : "performance.fields.traffic.karashabTraffic");
+	return t(metric === "value" ? "performance.fields.traffic.sentTraffic" : "performance.fields.traffic.receivedTraffic");
+}
+
+export function isPremiumOnlyTrafficRows(rows: PredictionSummaryDisplayRow[]) {
+	const trafficRows = rows.filter(row => row.serviceCode === "traffic");
+	return trafficRows.length > 0 && trafficRows.every(row => row.isPremiumTraffic);
+}
+
 export function getSectionLabel(section: PredictionSummarySection, t: TFunction) {
 	return t(`performance.predictionsSummary.sections.${section}`);
 }
@@ -113,9 +126,10 @@ function getExportMetrics(rows: PredictionSummaryDisplayRow[], withShahkar: bool
 		"profit",
 		...(withShahkar && rows.some(row => row.serviceCode === "shahkar") ? SHAHKAR_METRIC_KEYS : []),
 	];
+	const premiumOnly = isPremiumOnlyTrafficRows(rows);
 	return keys.map(key => ({
 		key,
-		label: key === "value" && trafficOnly ? t("performance.fields.traffic.sentTraffic") : getMetricLabel(key, t),
+		label: trafficOnly && (key === "value" || key === "value_receive") ? getTrafficMetricLabel(key, premiumOnly, t) : getMetricLabel(key, t),
 	}));
 }
 
