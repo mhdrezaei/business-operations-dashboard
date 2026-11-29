@@ -31,6 +31,8 @@ import {
 	getMetricLabel,
 	getPeriodModeLabel,
 	getSectionLabel,
+	getTrafficMetricLabel,
+	isPremiumOnlyTrafficRows,
 	openPredictionSummaryPdfPrint,
 } from "./predictions-summary-export";
 import { formatCollocationUsage } from "./predictions-summary-format";
@@ -421,6 +423,7 @@ function normalizeSummaryRows(response: PredictionSummaryResponse | null | undef
 						receivedTrafficGbMonth: pickFirstMetricValue(item.record, ["value_receive_gb_month"]),
 						trafficResourcesLabel: formatCollocationUsage(item.record, t),
 						isTrafficCollocation,
+						isPremiumTraffic: serviceCode === "traffic" && normalizeTypeToken(item.typeLabel.split("/")[0] ?? "") === "PREMIUM",
 						income: pickFirstMetricValue(item.record, ["income", "income_financial"]),
 						expense: pickFirstMetricValue(item.record, ["expense", "expense_financial"]),
 						profit: pickFirstMetricValue(item.record, ["profit", "profit_financial"]),
@@ -715,11 +718,12 @@ export function PredictionsSummaryReportPage() {
 		currencyMetricColumn("performance_income", 190),
 	];
 
+	const premiumOnlyTraffic = isPremiumOnlyTrafficRows(rows);
 	const trafficMetricColumns = [
 		sectionColumn,
 		{ title: t("performance.predictionsSummary.columns.type"), dataIndex: "typeLabel", width: 190 },
-		metricColumn(t("performance.fields.traffic.sentTraffic"), "value", 230),
-		metricColumn(getMetricLabel("value_receive", t), "value_receive", 230),
+		metricColumn(getTrafficMetricLabel("value", premiumOnlyTraffic, t), "value", 230),
+		metricColumn(getTrafficMetricLabel("value_receive", premiumOnlyTraffic, t), "value_receive", 230),
 		...financialColumns,
 	];
 	const renderClassicResults = () => {

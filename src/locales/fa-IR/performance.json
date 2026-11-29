@@ -305,6 +305,8 @@
 		"monthlyPerformanceFileRequired": "فایل عملکرد ماهانه الزامی است",
 		"trafficTehranRequired": "برای تهران مقدار ارسالی و دریافتی الزامی است",
 		"trafficCountyRequiredWhenEnabled": "در صورت ثبت مراکز استان، مقدار ارسالی و دریافتی الزامی است",
+		"trafficTehranRequiredPremium": "برای تهران مقدار ترافیک مخابرات و کاراشاب الزامی است",
+		"trafficCountyRequiredWhenEnabledPremium": "در صورت ثبت مراکز استان، مقدار ترافیک مخابرات و کاراشاب الزامی است",
 		"serviceNotSelected": "سرویس انتخاب نشده است",
 		"deleteCompositeKeyIncomplete": "کلید رکورد برای حذف کامل نیست",
 		"deleteUniqueKeyNotFound": "شناسه یا کلید یکتا برای حذف رکورد پیدا نشد",
@@ -342,6 +344,7 @@
 		"countyContractUnit": "واحد موثر مراکز استان در این ماه",
 		"created": "ایجاد شده",
 		"uploadFailed": "آپلود فایل ناموفق بود.",
+		"premiumFormula": "درآمد = هزینه ترافیک مخابرات × (۱۰۰ + درصد درآمد)٪ ؛ هزینه = هزینه ترافیک کاراشاب",
 		"stepDownload": "دانلود فایل تمپلیت",
 		"stepUpload": "آپلود فایل عملکرد",
 		"stepImport": "ایمپورت مقادیر",
@@ -449,7 +452,15 @@
 			"sentTraffic": "ترافیک ارسالی",
 			"receivedTraffic": "ترافیک دریافتی",
 			"sentTrafficWithUnit": "ترافیک ارسالی به {{unit}}",
-			"receivedTrafficWithUnit": "ترافیک دریافتی به {{unit}}"
+			"receivedTrafficWithUnit": "ترافیک دریافتی به {{unit}}",
+			"telecomTraffic": "ترافیک مخابرات",
+			"karashabTraffic": "ترافیک کاراشاب",
+			"telecomTrafficWithUnit": "ترافیک مخابرات به {{unit}}",
+			"karashabTrafficWithUnit": "ترافیک کاراشاب به {{unit}}",
+			"tehranTelecomTraffic": "مقدار ترافیک مخابرات در تهران",
+			"tehranKarashabTraffic": "مقدار ترافیک کاراشاب در تهران",
+			"countyTelecomTraffic": "مقدار ترافیک مخابرات در مراکز استان",
+			"countyKarashabTraffic": "مقدار ترافیک کاراشاب در مراکز استان"
 		}
 	},
 	"summary": {
@@ -518,6 +529,12 @@
 			"tehranValueReceiveRequired": "مقدار ترافیک دریافتی تهران الزامی است",
 			"countyValueRequired": "مقدار ترافیک ارسالی مراکز استان الزامی است",
 			"countyValueReceiveRequired": "مقدار ترافیک دریافتی مراکز استان الزامی است",
+			"premium": {
+				"tehranValueRequired": "مقدار ترافیک مخابرات تهران الزامی است",
+				"tehranValueReceiveRequired": "مقدار ترافیک کاراشاب تهران الزامی است",
+				"countyValueRequired": "مقدار ترافیک مخابرات مراکز استان الزامی است",
+				"countyValueReceiveRequired": "مقدار ترافیک کاراشاب مراکز استان الزامی است"
+			},
 			"conversionRatioRange": "ضریب تبدیل باید بین 0 تا 10 باشد",
 			"conversionRatioDecimals": "ضریب تبدیل حداکثر می‌تواند ۳ رقم اعشار داشته باشد",
 			"tehranConversionRatioRequired": "ضریب تبدیل تهران اجباری است",

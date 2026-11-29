@@ -1,9 +1,11 @@
+import type { TrafficVolumeMode } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import type { ProColumns } from "@ant-design/pro-components";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import type { PerformanceReportRow } from "../model/performance.report.types";
 import type { OperatorGovernmentFilters, SmsCommissionScope } from "../model/sms-report-variants";
 import type { ReportFinancialColumnKey } from "./export";
+import { getTrafficVolumeMode } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import { MONTH_OPTIONS } from "#src/features/performance/shared/ui/form/constants/jalali-date-options";
 import { InputNumber, Radio, Select, Typography } from "antd";
 import { formatFinanceRowType } from "../model/sms-report-variants";
@@ -281,6 +283,7 @@ interface ReportTableColumnContext {
 	serviceNameFallback: string | null
 	periodType: PeriodType
 	trafficLayout: TrafficReportLayout
+	trafficVolumeMode: TrafficVolumeMode
 	aggregateByCompany: boolean
 	aggregateByMonth: boolean
 	aggregateByOperator: boolean
@@ -623,9 +626,24 @@ function createReportPositionColumn(
 	};
 }
 
-function createReportSentTrafficColumn(t: TFunction<"translation", undefined>): ProColumns<PerformanceReportRow> {
+/** Volume column titles: PREMIUM-only reports call the two volumes telecom/karashab traffic instead of sent/received. */
+export function getTrafficVolumeTitles(t: TFunction<"translation", undefined>, mode: TrafficVolumeMode) {
+	const premium = mode === "premium";
+	const [first, second] = premium ? ["telecomTraffic", "karashabTraffic"] : ["sentTraffic", "receivedTraffic"];
+	const withUnit = (key: string, unit: string) => t(`performance.fields.traffic.${key}WithUnit`, { unit, interpolation: { escapeValue: false } });
 	return {
-		title: t("performance.fields.traffic.sentTraffic"),
+		sent: t(`performance.fields.traffic.${first}`),
+		received: t(`performance.fields.traffic.${second}`),
+		sentGbMonth: withUnit(first, "GB/month"),
+		receivedGbMonth: withUnit(second, "GB/month"),
+		sentMbps: withUnit(first, "Mbps"),
+		receivedMbps: withUnit(second, "Mbps"),
+	};
+}
+
+function createReportSentTrafficColumn(title: string): ProColumns<PerformanceReportRow> {
+	return {
+		title,
 		dataIndex: "value",
 		search: false,
 		width: 150,
@@ -633,9 +651,9 @@ function createReportSentTrafficColumn(t: TFunction<"translation", undefined>): 
 	};
 }
 
-function createReportReceivedTrafficColumn(t: TFunction<"translation", undefined>): ProColumns<PerformanceReportRow> {
+function createReportReceivedTrafficColumn(title: string): ProColumns<PerformanceReportRow> {
 	return {
-		title: t("performance.fields.traffic.receivedTraffic"),
+		title,
 		dataIndex: "value_receive",
 		search: false,
 		width: 150,
@@ -644,7 +662,6 @@ function createReportReceivedTrafficColumn(t: TFunction<"translation", undefined
 }
 
 function createReportTrafficValueColumn(
-	t: TFunction<"translation", undefined>,
 	title: string,
 	dataIndex: string,
 	keys: string[],
@@ -658,32 +675,12 @@ function createReportTrafficValueColumn(
 	};
 }
 
-function createReportTrafficConvertedColumns(t: TFunction<"translation", undefined>): ProColumns<PerformanceReportRow>[] {
+function createReportTrafficConvertedColumns(titles: ReturnType<typeof getTrafficVolumeTitles>): ProColumns<PerformanceReportRow>[] {
 	return [
-		createReportTrafficValueColumn(
-			t,
-			t("performance.fields.traffic.sentTrafficWithUnit", { unit: "GB/month", interpolation: { escapeValue: false } }),
-			"value_gb_month",
-			[...REPORT_FIELD_KEYS.sentTrafficGbMonth],
-		),
-		createReportTrafficValueColumn(
-			t,
-			t("performance.fields.traffic.receivedTrafficWithUnit", { unit: "GB/month", interpolation: { escapeValue: false } }),
-			"value_receive_gb_month",
-			[...REPORT_FIELD_KEYS.receivedTrafficGbMonth],
-		),
-		createReportTrafficValueColumn(
-			t,
-			t("performance.fields.traffic.sentTrafficWithUnit", { unit: "Mbps" }),
-			"value_mbps",
-			[...REPORT_FIELD_KEYS.sentTrafficMbps],
-		),
-		createReportTrafficValueColumn(
-			t,
-			t("performance.fields.traffic.receivedTrafficWithUnit", { unit: "Mbps" }),
-			"value_receive_mbps",
-			[...REPORT_FIELD_KEYS.receivedTrafficMbps],
-		),
+		createReportTrafficValueColumn(titles.sentGbMonth, "value_gb_month", [...REPORT_FIELD_KEYS.sentTrafficGbMonth]),
+		createReportTrafficValueColumn(titles.receivedGbMonth, "value_receive_gb_month", [...REPORT_FIELD_KEYS.receivedTrafficGbMonth]),
+		createReportTrafficValueColumn(titles.sentMbps, "value_mbps", [...REPORT_FIELD_KEYS.sentTrafficMbps]),
+		createReportTrafficValueColumn(titles.receivedMbps, "value_receive_mbps", [...REPORT_FIELD_KEYS.receivedTrafficMbps]),
 	];
 }
 
@@ -1114,14 +1111,18 @@ function buildTrafficReportTableColumns(
 	if (!financialColumns.has("showBaseUnit"))
 		tableColumns.push(createReportConversionRatioColumn(ctx.t));
 	tableColumns.push(createReportPositionColumn(ctx.t, locationLabels));
-	if (financialColumns.has("showBaseUnit")) {
-		tableColumns.push(
-			createReportSentTrafficColumn(ctx.t),
-			createReportReceivedTrafficColumn(ctx.t),
-		);
-	}
-	else {
-		tableColumns.push(...createReportTrafficConvertedColumns(ctx.t));
+	// PREMIUM mixed with other types: the backend omits every volume field, so no volume columns are shown.
+	if (ctx.trafficVolumeMode !== "hidden") {
+		const volumeTitles = getTrafficVolumeTitles(ctx.t, ctx.trafficVolumeMode);
+		if (financialColumns.has("showBaseUnit")) {
+			tableColumns.push(
+				createReportSentTrafficColumn(volumeTitles.sent),
+				createReportReceivedTrafficColumn(volumeTitles.received),
+			);
+		}
+		else {
+			tableColumns.push(...createReportTrafficConvertedColumns(volumeTitles));
+		}
 	}
 	appendTrafficFinancialColumns(tableColumns, ctx, financialColumns);
 	return tableColumns;
@@ -1473,6 +1474,7 @@ export function getPerformanceReportColumns({
 		serviceNameFallback: selectedServiceName,
 		periodType: selectedPeriodType,
 		trafficLayout,
+		trafficVolumeMode: isTrafficService ? getTrafficVolumeMode(selectedCompanyType) : "default",
 		aggregateByCompany: selectedAggregation.includes("by_company"),
 		aggregateByMonth: selectedAggregation.includes("by_month"),
 		aggregateByOperator: selectedAggregation.includes("by_operator"),

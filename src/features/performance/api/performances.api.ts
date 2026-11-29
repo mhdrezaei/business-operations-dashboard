@@ -1,4 +1,5 @@
 import type { Paginated } from "#src/api/types";
+import { normalizeTrafficRecord } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import { request } from "#src/utils/request";
 
 export type PerformanceContractServicePath = | "openapi"
@@ -621,13 +622,15 @@ export function fetchPerformanceList(service: PerformanceServicePath, params: Pe
 		.get(`performances/${service}/`, {
 			searchParams: compactSearchParams(params as Record<string, unknown>),
 		})
-		.json<Paginated<PerformanceListItem>>();
+		.json<Paginated<PerformanceListItem>>()
+		.then(page => (service === "traffic" ? { ...page, results: page.results.map(normalizeTrafficRecord) } : page));
 }
 
 export function fetchPerformanceDetail(service: PerformanceServicePath, id: number) {
 	return request
 		.get(buildPerformanceByIdPath(service, id))
-		.json<Record<string, unknown>>();
+		.json<Record<string, unknown>>()
+		.then(detail => (service === "traffic" ? normalizeTrafficRecord(detail) : detail));
 }
 
 export function updatePerformanceById(service: PerformanceServicePath, id: number, payload: Record<string, unknown>) {
@@ -883,7 +886,10 @@ export function fetchPerformanceReport(params: PerformanceReportQuery) {
 		.get("performances/report/", {
 			searchParams: compactSearchParams(params as unknown as Record<string, unknown>),
 		})
-		.json<PerformanceReportListResponse>();
+		.json<PerformanceReportListResponse>()
+		.then(report => (params.service_code === "traffic"
+			? { ...report, results: report.results.map(normalizeTrafficRecord), totals: normalizeTrafficRecord(report.totals) }
+			: report));
 }
 
 export function fetchPerformanceReportFinanceDepartment(params: PerformanceReportQuery) {
@@ -907,7 +913,11 @@ export function fetchPredictionPerformanceSummary(params: PredictionSummaryQuery
 		.get("performances/report/predictions-performance-summary/", {
 			searchParams: compactSearchParams(params as unknown as Record<string, unknown>),
 		})
-		.json<PredictionSummaryResponse>();
+		.json<PredictionSummaryResponse>()
+		.then(summary => ({
+			...summary,
+			services: summary.services.map(service => (String(service.service_code).toLowerCase() === "traffic" ? normalizeTrafficRecord(service) : service)),
+		}));
 }
 
 export interface SmsGatewayTrafficReportItem {

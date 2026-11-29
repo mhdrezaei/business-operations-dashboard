@@ -7,11 +7,12 @@ import { FieldCard } from "#src/shared/ui/dashed-card";
 import { downloadBlob } from "#src/utils/download-blob";
 import { getRequestErrorMessage } from "#src/utils/request/error-response";
 import { CloudUploadOutlined, DeleteOutlined, DownloadOutlined, InboxOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Form, Modal, Upload } from "antd";
+import { Button, Form, Modal, Typography, Upload } from "antd";
 import { useEffect, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { isCollocationCompanyType } from "./traffic-collocation";
+import { isPremiumCompanyType } from "./traffic-premium";
 import { TrafficCollocationFields } from "./TrafficCollocationFields";
 import { TrafficMetricField } from "./TrafficMetricField";
 
@@ -23,10 +24,11 @@ interface TrafficLocationCardProps {
 	available: boolean
 	unit: string | null
 	isCp: boolean
+	isPremium: boolean
 	onToggle: (enabled: boolean) => void
 }
 
-function TrafficLocationCard({ location, enabled, available, unit, isCp, onToggle }: TrafficLocationCardProps) {
+function TrafficLocationCard({ location, enabled, available, unit, isCp, isPremium, onToggle }: TrafficLocationCardProps) {
 	const { t } = useTranslation();
 
 	if (!available)
@@ -58,8 +60,8 @@ function TrafficLocationCard({ location, enabled, available, unit, isCp, onToggl
 				)
 				: null}
 			<div className="performance-traffic-location__fields">
-				<TrafficMetricField name={sf(`${location}Value`)} label={t(`performance.fields.traffic.${location}Value`)} placeholder={t("performance.placeholders.example100")} decimal />
-				<TrafficMetricField name={sf(`${location}ValueReceive`)} label={t(`performance.fields.traffic.${location}ValueReceive`)} placeholder={t("performance.placeholders.example10000")} decimal />
+				<TrafficMetricField name={sf(`${location}Value`)} label={t(`performance.fields.traffic.${location}${isPremium ? "TelecomTraffic" : "Value"}`)} placeholder={t("performance.placeholders.example100")} decimal />
+				<TrafficMetricField name={sf(`${location}ValueReceive`)} label={t(`performance.fields.traffic.${location}${isPremium ? "KarashabTraffic" : "ValueReceive"}`)} placeholder={t("performance.placeholders.example10000")} decimal />
 				{isCp ? <TrafficMetricField name={sf(`${location}ConversionRatio`)} label={t(`performance.fields.traffic.${location}ConversionRatio`)} placeholder={t("performance.placeholders.exampleConversionRatio")} decimal /> : null}
 			</div>
 		</FieldCard>
@@ -82,6 +84,7 @@ export function TrafficPerformanceFields() {
 	const hasCountyContract = useWatch({ control, name: sf("hasCountyContract") as any }) as boolean | undefined;
 	const isCollocation = isCollocationCompanyType(companyType);
 	const isCp = typeof companyType === "string" && companyType.toUpperCase() === "CP";
+	const isPremium = isPremiumCompanyType(companyType);
 	const trafficLocationUnits = useWatch({ control, name: sf("trafficLocationUnits") as any }) as Record<string, string> | undefined;
 	const tehranUnit = typeof trafficLocationUnits?.TEHRAN === "string" ? trafficLocationUnits.TEHRAN : null;
 	const countyUnit = typeof trafficLocationUnits?.COUNTY === "string" ? trafficLocationUnits.COUNTY : null;
@@ -251,6 +254,7 @@ export function TrafficPerformanceFields() {
 						? <TrafficCollocationFields />
 						: (
 							<div className="performance-traffic-locations">
+								{isPremium ? <Typography.Text type="secondary">{t("performance.traffic.premiumFormula")}</Typography.Text> : null}
 								{(["tehran", "county"] as const).map(location => (
 									<TrafficLocationCard
 										key={location}
@@ -259,6 +263,7 @@ export function TrafficPerformanceFields() {
 										available={location === "tehran" || hasCountyContract === true}
 										unit={location === "tehran" ? tehranUnit : countyUnit}
 										isCp={isCp}
+										isPremium={isPremium}
 										onToggle={enabled => setValue(sf(`${location}Enabled`) as any, enabled, { shouldDirty: true, shouldValidate: false })}
 									/>
 								))}

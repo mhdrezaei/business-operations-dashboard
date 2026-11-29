@@ -11,6 +11,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { buildPerformanceSchema } from "../../model/performance.schema";
 import { performanceServiceRegistry } from "../../services/registry";
+import { readPremiumTrafficFieldErrors } from "../../services/traffic/traffic-premium";
 import { ActionSection } from "./sections/ActionSection";
 import { FixedStartSection } from "./sections/FixedStartSection";
 import { SmsGatewayImportHistoryModal } from "./sections/SmsGatewayImportHistoryModal";
@@ -121,7 +122,7 @@ export function PerformanceForm({
 
 	const dynamicResolver: Resolver<PerformanceFormValues> = useCallback(
 		async (values, context, options) => {
-			const schema = buildPerformanceSchema(values.serviceCode, values.contractModel);
+			const schema = buildPerformanceSchema(values.serviceCode, values.contractModel, values.companyType);
 			const resolver = zodResolver(schema) as unknown as Resolver<PerformanceFormValues>;
 			return resolver(values, context, options);
 		},
@@ -220,6 +221,9 @@ export function PerformanceForm({
 				await onSubmitProp(values, submitIntentRef.current, form);
 			}
 			catch (error: any) {
+				Object.entries(await readPremiumTrafficFieldErrors(error)).forEach(([name, message]) => {
+					form.setError(name as any, { type: "server", message });
+				});
 				const description = await resolveSubmitErrorMessage(error);
 				notification.error({
 					message: t("performance.messages.submitError"),

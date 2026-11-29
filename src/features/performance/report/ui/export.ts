@@ -1,4 +1,5 @@
 import type { PerformanceReportListItem, PerformanceReportTotals } from "#src/features/performance/api/performances.api";
+import type { TrafficVolumeMode } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import type { PeriodType, ReportAuditColumnKey, ReportServiceLayout, TrafficReportLayout } from "./constants";
 import { downloadBlob } from "#src/utils/download-blob";
 import { getReportTotalsRowLabel } from "../model/sms-report-variants";
@@ -764,6 +765,7 @@ function buildLayoutExportColumns(args: {
 	ampereIncomeTitle?: string
 	trafficLocationLabelByValue?: (location: unknown) => string
 	trafficLayout?: TrafficReportLayout
+	trafficVolumeMode?: TrafficVolumeMode
 	extraTitles: ReportExportExtraTitles
 	isSalesAgencyOutbound?: boolean
 	periodType?: PeriodType
@@ -995,7 +997,10 @@ function buildLayoutExportColumns(args: {
 				title: args.positionTitle ?? "",
 				getValue: row => args.trafficLocationLabelByValue?.(pickReportValue(row, [...REPORT_FIELD_KEYS.location])) ?? "-",
 			});
-			if (args.financialColumnTitles.showBaseUnit) {
+			if (args.trafficVolumeMode === "hidden") {
+				// PREMIUM mixed with other types: the backend omits every volume field.
+			}
+			else if (args.financialColumnTitles.showBaseUnit) {
 				columns.push(
 					{
 						title: args.sentTrafficTitle ?? "",
@@ -1407,6 +1412,7 @@ export function createPerformanceReportExportColumns(args: {
 	ampereIncomeTitle?: string
 	trafficLocationLabelByValue?: (location: unknown) => string
 	trafficLayout?: TrafficReportLayout
+	trafficVolumeMode?: TrafficVolumeMode
 	extraTitles: ReportExportExtraTitles
 	isSalesAgencyOutbound?: boolean
 	periodType?: PeriodType
@@ -1484,6 +1490,7 @@ export function createPerformanceReportExportColumns(args: {
 				ampereIncomeTitle: args.ampereIncomeTitle,
 				trafficLocationLabelByValue: args.trafficLocationLabelByValue,
 				trafficLayout: args.trafficLayout,
+				trafficVolumeMode: args.trafficVolumeMode,
 				extraTitles: args.extraTitles,
 				isSalesAgencyOutbound: args.isSalesAgencyOutbound,
 				periodType,

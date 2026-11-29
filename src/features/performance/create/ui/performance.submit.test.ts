@@ -65,4 +65,27 @@ describe("submitPerformance", () => {
 
 		await expect(submitPerformance({ ...traffic, serviceFields: { submitMode: "single", tehranEnabled: false, countyEnabled: false } })).rejects.toThrow();
 	});
+
+	it("sends the PREMIUM telecom/karashab names instead of value/value_receive", async () => {
+		await submitPerformance({
+			...base,
+			serviceCode: "traffic",
+			companyType: "PREMIUM",
+			contractModel: null,
+			serviceFields: { submitMode: "single", tehranEnabled: true, tehranValue: 5, tehranValueReceive: 6, countyEnabled: true, countyValue: 7, countyValueReceive: 8 },
+		});
+		expect(upsertPerformance).toHaveBeenLastCalledWith(expect.objectContaining({
+			payload: {
+				company: 10,
+				service: 4,
+				sh_year: 1405,
+				sh_month: 2,
+				company_type: "PREMIUM",
+				tehran_telecom_traffic: 5,
+				tehran_karashab_traffic: 6,
+				county_telecom_traffic: 7,
+				county_karashab_traffic: 8,
+			},
+		}));
+	});
 });

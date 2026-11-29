@@ -52,6 +52,7 @@ describe("predictions-summary-export.ts", () => {
 			receivedTrafficGbMonth: 50,
 			trafficResourcesLabel: "",
 			isTrafficCollocation: false,
+			isPremiumTraffic: false,
 			income: 500000,
 			expense: 200000,
 			profit: 300000,

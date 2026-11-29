@@ -4,6 +4,8 @@ import { z } from "zod";
 import { performanceServiceRegistry } from "../services/registry";
 import { salesAgencyFieldsSchema } from "../services/sales-agency/sales-agency.schema";
 import { isCollocationCompanyType } from "../services/traffic/traffic-collocation";
+import { isPremiumCompanyType } from "../services/traffic/traffic-premium";
+import { buildTrafficPerformanceSchema } from "../services/traffic/traffic.schema";
 import { isSmsCommissionCode } from "./performance.helpers";
 
 const baseSchema = z.object({
@@ -45,10 +47,13 @@ function requireNotNull(
 export function buildPerformanceSchema(
 	serviceCode: PerformanceServiceCode | null,
 	contractModel: OpenApiContractModel | null,
+	companyType?: string | null,
 ) {
 	const module = serviceCode ? performanceServiceRegistry[serviceCode] : undefined;
 	const fallbackSchema = z.record(z.string(), z.unknown());
-	const moduleSchema = module?.schema ?? fallbackSchema;
+	const moduleSchema = serviceCode === "traffic" && isPremiumCompanyType(companyType)
+		? buildTrafficPerformanceSchema(true)
+		: module?.schema ?? fallbackSchema;
 
 	return baseSchema
 		.and(

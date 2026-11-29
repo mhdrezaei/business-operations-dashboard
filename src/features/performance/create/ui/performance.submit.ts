@@ -12,6 +12,7 @@ import {
 	resolvePerformanceServicePath,
 } from "../../shared/model/performance.helpers";
 import { buildCollocationRowsPayload, COLLOCATION_ROW_METRICS, isCollocationCompanyType } from "../../shared/services/traffic/traffic-collocation";
+import { isPremiumCompanyType, toTrafficPayload } from "../../shared/services/traffic/traffic-premium";
 
 interface PerformanceOperation {
 	payload: Record<string, unknown>
@@ -251,6 +252,7 @@ async function submitTrafficSingle(values: PerformanceFormValues): Promise<Recor
 	const countyValueReceive = toNullableNumber(fields.countyValueReceive);
 	const countyConversionRatio = toNullableNumber(fields.countyConversionRatio);
 	const isCp = typeof values.companyType === "string" && values.companyType.toUpperCase() === "CP";
+	const isPremium = isPremiumCompanyType(values.companyType);
 
 	if (!tehranEnabled && !countyEnabled) {
 		throw new Error(i18next.t("performance.errors.trafficAtLeastOneLocation"));
@@ -260,7 +262,7 @@ async function submitTrafficSingle(values: PerformanceFormValues): Promise<Recor
 
 	if (tehranEnabled) {
 		if (tehranValue == null || tehranValueReceive == null) {
-			throw new Error(i18next.t("performance.errors.trafficTehranRequired"));
+			throw new Error(i18next.t(isPremium ? "performance.errors.trafficTehranRequiredPremium" : "performance.errors.trafficTehranRequired"));
 		}
 
 		trafficPayload.tehran_value = tehranValue;
@@ -273,7 +275,7 @@ async function submitTrafficSingle(values: PerformanceFormValues): Promise<Recor
 
 	if (countyEnabled) {
 		if (countyValue == null || countyValueReceive == null) {
-			throw new Error(i18next.t("performance.errors.trafficCountyRequiredWhenEnabled"));
+			throw new Error(i18next.t(isPremium ? "performance.errors.trafficCountyRequiredWhenEnabledPremium" : "performance.errors.trafficCountyRequiredWhenEnabled"));
 		}
 
 		trafficPayload.county_value = countyValue;
@@ -289,11 +291,11 @@ async function submitTrafficSingle(values: PerformanceFormValues): Promise<Recor
 		companyId: values.companyId,
 		year: values.year,
 		month: values.month,
-		payload: {
+		payload: toTrafficPayload(values.companyType, {
 			...buildBasePayload(values),
 			company_type: values.companyType,
 			...trafficPayload,
-		},
+		}),
 		suppressErrorNotification: true,
 	});
 }
