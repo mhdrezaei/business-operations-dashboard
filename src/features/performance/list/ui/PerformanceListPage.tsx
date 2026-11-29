@@ -18,6 +18,7 @@ import {
 	shouldAggregatePerformanceRows,
 } from "#src/features/performance/shared/model/performance.helpers";
 import { companiesByServiceQuery, servicesQuery } from "#src/features/performance/shared/queries/performance.queries";
+import { isPremiumCompanyType } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import { MONTH_OPTIONS } from "#src/features/performance/shared/ui/form/constants/jalali-date-options";
 import { useAccess } from "#src/hooks";
 import { SingleOptionSync } from "#src/shared/ui/rhf-pro";
@@ -164,8 +165,9 @@ function buildPerformanceSummary(service: PerformanceServicePath | null, row: Pe
 				add(items, `traffic-expense-${index}`, `${location} · ${i18next.t("performance.columns.expense")}`, item.expense, true);
 				return;
 			}
-			add(items, `traffic-sent-${index}`, `${location} · ${i18next.t("performance.fields.traffic.sentTraffic")}`, item.value);
-			add(items, `traffic-received-${index}`, `${location} · ${i18next.t("performance.fields.traffic.receivedTraffic")}`, item.value_receive);
+			const isPremium = isPremiumCompanyType(pickCompanyTypeToken(row.company_type));
+			add(items, `traffic-sent-${index}`, `${location} · ${i18next.t(isPremium ? "performance.fields.traffic.telecomTraffic" : "performance.fields.traffic.sentTraffic")}`, item.value);
+			add(items, `traffic-received-${index}`, `${location} · ${i18next.t(isPremium ? "performance.fields.traffic.karashabTraffic" : "performance.fields.traffic.receivedTraffic")}`, item.value_receive);
 			add(items, `traffic-income-${index}`, `${location} · ${i18next.t("performance.columns.income")}`, item.income, true);
 			add(items, `traffic-expense-${index}`, `${location} · ${i18next.t("performance.columns.expense")}`, item.expense, true);
 		});

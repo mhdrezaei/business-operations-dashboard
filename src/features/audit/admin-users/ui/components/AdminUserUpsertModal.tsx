@@ -69,6 +69,12 @@ export function AdminUserUpsertModal({ open, mode, loading, initial, onClose, on
 		form.reset(defaultValues);
 	}, [open, defaultValues]);
 
+	const password = form.watch("password");
+	useEffect(() => {
+		if (password || form.getFieldState("confirmPassword").error)
+			void form.trigger("confirmPassword");
+	}, [password]);
+
 	const title = mode === "create" ? "ایجاد کاربر" : "ویرایش کاربر";
 	const fieldClassName = "admin-user-upsert-field";
 	const {
@@ -126,13 +132,13 @@ export function AdminUserUpsertModal({ open, mode, loading, initial, onClose, on
 										<RHFProText
 											name="password"
 											label={mode === "create" ? "رمز عبور" : "رمز عبور جدید (اختیاری)"}
-											inputProps={{ type: "password" }}
+											inputProps={{ type: "password", autoComplete: "new-password" }}
 											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label col-span-2` }}
 										/>
 										<RHFProText
 											name="confirmPassword"
 											label="تکرار رمز عبور"
-											inputProps={{ type: "password" }}
+											inputProps={{ type: "password", autoComplete: "new-password" }}
 											formItemProps={{ className: `${fieldClassName} admin-user-upsert-field--long-label col-span-2` }}
 										/>
 

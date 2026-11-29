@@ -36,6 +36,7 @@ import {
 	isCollocationCompanyType,
 } from "#src/features/performance/shared/services/traffic/traffic-collocation";
 import { isCountyOptionalCompanyType } from "#src/features/performance/shared/services/traffic/traffic-locations";
+import { isPremiumCompanyType, toTrafficPayload } from "#src/features/performance/shared/services/traffic/traffic-premium";
 import { TrafficCollocationRows } from "#src/features/performance/shared/services/traffic/TrafficCollocationRows";
 import {
 	AlignedFormField,
@@ -853,15 +854,16 @@ export function PerformanceDetailModal({
 
 		if (service === "traffic") {
 			const isCpType = normalizedRecord.companyType?.toUpperCase() === "CP";
+			const isPremiumType = isPremiumCompanyType(normalizedRecord.companyType);
 			return {
 				title: t("performance.modal.titles.traffic"),
 				readonlyKeys: ["company_type"],
 				editableFields: [
-					{ key: "tehranValue", label: t("performance.fields.traffic.tehranValue"), type: "number", required: true },
-					{ key: "tehranValueReceive", label: t("performance.fields.traffic.tehranValueReceive"), type: "number", required: true },
+					{ key: "tehranValue", label: t(isPremiumType ? "performance.fields.traffic.tehranTelecomTraffic" : "performance.fields.traffic.tehranValue"), type: "number", required: true },
+					{ key: "tehranValueReceive", label: t(isPremiumType ? "performance.fields.traffic.tehranKarashabTraffic" : "performance.fields.traffic.tehranValueReceive"), type: "number", required: true },
 					...(isCpType ? [{ key: "tehranConversionRatio", label: t("performance.fields.traffic.tehranConversionRatio"), type: "number" as const, required: false }] : []),
-					{ key: "countyValue", label: t("performance.fields.traffic.countyValue"), type: "number", required: true },
-					{ key: "countyValueReceive", label: t("performance.fields.traffic.countyValueReceive"), type: "number", required: true },
+					{ key: "countyValue", label: t(isPremiumType ? "performance.fields.traffic.countyTelecomTraffic" : "performance.fields.traffic.countyValue"), type: "number", required: true },
+					{ key: "countyValueReceive", label: t(isPremiumType ? "performance.fields.traffic.countyKarashabTraffic" : "performance.fields.traffic.countyValueReceive"), type: "number", required: true },
 					...(isCpType ? [{ key: "countyConversionRatio", label: t("performance.fields.traffic.countyConversionRatio"), type: "number" as const, required: false }] : []),
 				],
 				payloadKeys: ["company_type", "tehranValue", "tehranValueReceive", "tehranConversionRatio", "countyValue", "countyValueReceive", "countyConversionRatio"],
@@ -971,6 +973,7 @@ export function PerformanceDetailModal({
 		return pickCompanyTypeToken(found?.company_type);
 	}, [companies, mergedDetail, normalizedRecord.companyType, record, service]);
 	const isTrafficLocationEdit = service === "traffic" && !isUnregisteredMode && !isCollocationRecord;
+	const isPremiumTraffic = service === "traffic" && isPremiumCompanyType(selectedCompanyType);
 	const trafficStatus = useQuery(monthlyContractStatusQuery({
 		serviceId: isTrafficLocationEdit ? normalizedRecord.serviceId : null,
 		companyId: normalizedRecord.companyId,
@@ -1024,7 +1027,7 @@ export function PerformanceDetailModal({
 		return locations.size > 0 ? locations : new Set<"TEHRAN" | "COUNTY">(["TEHRAN", "COUNTY"]);
 	}, [service, isUnregisteredMode, isCollocationRecord, mergedDetail, record, existingTrafficLocations, trafficStatus.data]);
 	const canRemoveCounty = service === "traffic" && !isUnregisteredMode && !isCollocationRecord
-		&& isCountyOptionalCompanyType(selectedCompanyType) && availableTrafficLocations.has("COUNTY");
+	  && isCountyOptionalCompanyType(selectedCompanyType) && availableTrafficLocations.has("COUNTY");
 	// A removed county is omitted from the payload, so the backend deletes that location.
 	const countyRemoved = canRemoveCounty && (countyChoice ?? !existingTrafficLocations.has("COUNTY"));
 	const visibleTrafficLocations = useMemo(() => {
@@ -1074,7 +1077,7 @@ export function PerformanceDetailModal({
 			openApiContractModel === "package" ? "TRAFFIC" : "RECEIPT_REGISTER",
 			openApiContractModel === "package" ? ["traffic_income", "income", "profit"] : ["profit", "income"],
 		)
-			?? mergedDetail.profit;
+		?? mergedDetail.profit;
 
 		return [
 			{ key: "income", label: t("performance.detail.billInquiryIncome"), value: formatNumberLike(billInquiryIncome) },
@@ -1794,6 +1797,7 @@ export function PerformanceDetailModal({
 			delete payload.countyConversionRatio;
 		}
 
+		const requestPayload = service === "traffic" ? toTrafficPayload(selectedCompanyType, payload) : payload;
 		setSaving(true);
 		try {
 			if (isUnregisteredMode) {
@@ -1802,7 +1806,7 @@ export function PerformanceDetailModal({
 					companyId,
 					year,
 					month,
-					payload,
+					payload: requestPayload,
 				});
 			}
 			else if (service === "sms-commission") {
@@ -1810,13 +1814,13 @@ export function PerformanceDetailModal({
 					window.$message?.error(i18next.t("performance.errors.invalidSalesAgentId"));
 					return;
 				}
-				await updateSmsCommissionPerformanceByComposite(companyId, salesAgentId, year, month, payload);
+				await updateSmsCommissionPerformanceByComposite(companyId, salesAgentId, year, month, requestPayload);
 			}
 			else if (service === "sms" || service === "traffic" || service === "openapi") {
-				await updatePerformanceByComposite(service, companyId, year, month, payload, service === "traffic" ? selectedCompanyType : null);
+				await updatePerformanceByComposite(service, companyId, year, month, requestPayload, service === "traffic" ? selectedCompanyType : null);
 			}
 			else if (normalizedRecord.id != null) {
-				await updatePerformanceById(service, normalizedRecord.id, payload);
+				await updatePerformanceById(service, normalizedRecord.id, requestPayload);
 			}
 			else {
 				await upsertPerformance({
@@ -1824,7 +1828,7 @@ export function PerformanceDetailModal({
 					companyId,
 					year,
 					month,
-					payload,
+					payload: requestPayload,
 				});
 			}
 
@@ -1941,8 +1945,8 @@ export function PerformanceDetailModal({
 										>
 											{trafficSummaryCards.map(card => (
 												<DetailMetricCard key={card.key} cardKey={card.key} title={card.title}>
-													<ReadOnlyBlock label={`${t("performance.fields.traffic.sentTraffic")}:`} value={card.value} />
-													<ReadOnlyBlock label={`${t("performance.fields.traffic.receivedTraffic")}:`} value={card.valueReceive} />
+													<ReadOnlyBlock label={`${t(isPremiumTraffic ? "performance.fields.traffic.telecomTraffic" : "performance.fields.traffic.sentTraffic")}:`} value={card.value} />
+													<ReadOnlyBlock label={`${t(isPremiumTraffic ? "performance.fields.traffic.karashabTraffic" : "performance.fields.traffic.receivedTraffic")}:`} value={card.valueReceive} />
 													<ReadOnlyBlock label={`${t("performance.columns.income")}:`} value={card.income} />
 													<ReadOnlyBlock label={`${t("performance.columns.expense")}:`} value={card.expense} />
 													<ReadOnlyBlock label={`${t("performance.columns.profit")}:`} value={card.profit} />

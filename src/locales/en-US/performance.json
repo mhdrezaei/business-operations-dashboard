@@ -305,6 +305,8 @@
 		"monthlyPerformanceFileRequired": "Monthly performance file is required",
 		"trafficTehranRequired": "Tehran sent and received values are required",
 		"trafficCountyRequiredWhenEnabled": "County sent and received values are required when county entry is enabled",
+		"trafficTehranRequiredPremium": "Telecom and Karashab traffic are required for Tehran",
+		"trafficCountyRequiredWhenEnabledPremium": "Telecom and Karashab traffic are required when county entry is enabled",
 		"serviceNotSelected": "Service is not selected",
 		"deleteCompositeKeyIncomplete": "Composite key for delete operation is incomplete",
 		"deleteUniqueKeyNotFound": "ID or unique key was not found for deleting record",
@@ -328,6 +330,7 @@
 		"countyContractUnit": "County centers effective unit this month",
 		"created": "Created",
 		"uploadFailed": "File upload failed.",
+		"premiumFormula": "Income = telecom traffic cost × (100 + income percentage)%; expense = Karashab traffic cost",
 		"stepDownload": "Download template file",
 		"stepUpload": "Upload performance file",
 		"stepImport": "Import values",
@@ -449,7 +452,15 @@
 			"sentTraffic": "Sent Traffic",
 			"receivedTraffic": "Received Traffic",
 			"sentTrafficWithUnit": "Sent Traffic to {{unit}}",
-			"receivedTrafficWithUnit": "Received Traffic to {{unit}}"
+			"receivedTrafficWithUnit": "Received Traffic to {{unit}}",
+			"telecomTraffic": "Telecom Traffic",
+			"karashabTraffic": "Karashab Traffic",
+			"telecomTrafficWithUnit": "Telecom Traffic to {{unit}}",
+			"karashabTrafficWithUnit": "Karashab Traffic to {{unit}}",
+			"tehranTelecomTraffic": "Telecom Traffic in Tehran",
+			"tehranKarashabTraffic": "Karashab Traffic in Tehran",
+			"countyTelecomTraffic": "Telecom Traffic in County Centers",
+			"countyKarashabTraffic": "Karashab Traffic in County Centers"
 		}
 	},
 	"summary": {
@@ -518,6 +529,12 @@
 			"tehranValueReceiveRequired": "Tehran received traffic value is required",
 			"countyValueRequired": "County sent traffic value is required",
 			"countyValueReceiveRequired": "County received traffic value is required",
+			"premium": {
+				"tehranValueRequired": "Tehran telecom traffic value is required",
+				"tehranValueReceiveRequired": "Tehran Karashab traffic value is required",
+				"countyValueRequired": "County telecom traffic value is required",
+				"countyValueReceiveRequired": "County Karashab traffic value is required"
+			},
 			"conversionRatioRange": "Conversion ratio must be between 0 and 10",
 			"conversionRatioDecimals": "Conversion ratio can have at most 3 decimal places",
 			"tehranConversionRatioRequired": "Tehran conversion ratio is required",

@@ -179,6 +179,20 @@ describe("constants.tsx helpers", () => {
 			expect(titles).toContain("common.action");
 		});
 
+		it("uses telecom/karashab titles for PREMIUM-only and drops volume columns when PREMIUM is mixed with other types", () => {
+			const volumeKeys = ["value", "value_receive"];
+			const dataIndexes = (companyType: string[]) => getPerformanceReportColumns({ ...baseArgs, selectedCompanyType: companyType }).map(col => col.dataIndex);
+
+			expect(dataIndexes(["CP"])).toEqual(expect.arrayContaining(volumeKeys));
+			expect(dataIndexes(["PREMIUM"])).toEqual(expect.arrayContaining(volumeKeys));
+			expect(dataIndexes(["CP", "PREMIUM"])).not.toEqual(expect.arrayContaining(["value"]));
+			expect(dataIndexes(["CP", "PREMIUM"])).not.toEqual(expect.arrayContaining(["value_receive"]));
+
+			const premiumTitles = getPerformanceReportColumns({ ...baseArgs, selectedCompanyType: ["PREMIUM"] }).map(col => col.title);
+			expect(premiumTitles).toContain("performance.fields.traffic.telecomTraffic");
+			expect(premiumTitles).not.toContain("performance.fields.traffic.sentTraffic");
+		});
+
 		it("generates columns for SMS service with operator and language", () => {
 			const smsArgs: GetPerformanceReportColumnsArgs = {
 				...baseArgs,
