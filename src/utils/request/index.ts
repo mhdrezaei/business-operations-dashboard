@@ -3,6 +3,7 @@ import { refreshTokenPath } from "#src/api/user";
 
 import { loginPath } from "#src/router/extra-info";
 import { useAuthStore } from "#src/store";
+import { getApiBaseUrl } from "#src/utils/runtime-config";
 import ky from "ky";
 
 import { AUTH_HEADER } from "./constants";
@@ -16,7 +17,7 @@ const requestWhiteList = [loginPath];
 
 // زمان پايان درخواست
 const API_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT) || 10000;
-const RAW_API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL ?? "").trim();
+const RAW_API_BASE_URL = getApiBaseUrl();
 
 function normalizePrefixUrl(baseUrl: string) {
 	if (!baseUrl)

@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "#src/utils/runtime-config";
 import { UploadOutlined } from "@ant-design/icons";
 
 import { Avatar, Button, Upload } from "antd";
@@ -30,7 +31,7 @@ export function FormAvatarItem({ value, onChange }: FormAvatarItemProps) {
 						accept="image/*"
 						showUploadList={false}
 						name="file"
-						action={`${import.meta.env.VITE_API_BASE_URL}/upload`}
+						action={`${getApiBaseUrl()}/upload`}
 						headers={{
 							authorization: "authorization-text",
 						}}

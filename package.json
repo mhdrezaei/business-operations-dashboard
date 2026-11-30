@@ -13,7 +13,6 @@
 	"scripts": {
 		"dev": "vite --host",
 		"build": "vite build",
-		"build:dev": "vite build --mode develop",
 		"preview": "vite preview",
 		"typecheck": "tsc --noEmit",
 		"analyzer": "vite-bundle-visualizer --output analyzer/stats.html",
