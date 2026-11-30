@@ -1,5 +1,6 @@
 import type { HeaderData, TemplateFont } from "../types";
 // src/features/contract-templates/store/useTemplateStore.ts
+import { getApiBaseUrl } from "#src/utils/runtime-config";
 import { create } from "zustand";
 import { TemplateCreateApi } from "../api/api";
 
@@ -27,7 +28,7 @@ export function mapTemplateHeader(header: any): HeaderData {
  * cross-origin fonts: load them from the origin the API client uses instead.
  */
 function apiFileUrl(url: string) {
-	const api = new URL(import.meta.env.VITE_API_BASE_URL || "/", location.origin);
+	const api = new URL(getApiBaseUrl() || "/", location.origin);
 	const file = new URL(url, api);
 	return `${api.origin}${file.pathname}${file.search}`;
 }

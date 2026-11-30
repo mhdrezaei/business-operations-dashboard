@@ -11,6 +11,7 @@ export * from "./is-windows-os";
 export * from "./progress";
 export * from "./remember-route";
 export * from "./request";
+export * from "./runtime-config";
 export * from "./search-route";
 export * from "./static-antd";
 export * from "./to-capitalize-case";
