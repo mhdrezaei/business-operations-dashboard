@@ -1,4 +1,4 @@
-import { TanstackQuery } from "#src/components";
+import { TanstackQuery } from "#src/components/tanstack-query";
 import { setupI18n } from "#src/locales";
 import { setupLoading } from "#src/plugins";
 

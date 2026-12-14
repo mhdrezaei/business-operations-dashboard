@@ -2,7 +2,7 @@ import type { MenuItemType } from "#src/layout/layout-menu/types";
 import type { InputRef } from "antd";
 
 import SearchIcon from "#src/assets/svg/header/search.svg?react";
-import { Scrollbar } from "#src/components";
+import { Scrollbar } from "#src/components/scrollbar";
 import { useDeviceType } from "#src/hooks";
 import { useAccessStore } from "#src/store";
 import { cn, isString } from "#src/utils";
@@ -10,7 +10,6 @@ import { cn, isString } from "#src/utils";
 import { SearchOutlined } from "@ant-design/icons";
 import { useDebounceFn, useKeyPress, useLocalStorageState } from "ahooks";
 import { Divider, Empty, Input, Modal, Tooltip } from "antd";
-import { match } from "pinyin-pro";
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -129,9 +128,7 @@ export function GlobalSearch({ buttonClassName, buttonStyle }: GlobalSearchProps
 				labelText = menuItem.label;
 			}
 			const translatedLowerCaseLabel = t(labelText)?.toLocaleLowerCase();
-			const containsInputValue = translatedLowerCaseLabel?.includes(inputValue);
-
-			return containsInputValue || match(translatedLowerCaseLabel, inputValue);
+			return Boolean(translatedLowerCaseLabel?.includes(inputValue));
 		});
 		const activeName = matchRoutes[0]?.key ?? "";
 		setActiveKey(activeName);

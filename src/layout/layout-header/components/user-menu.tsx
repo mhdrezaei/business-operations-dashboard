@@ -1,7 +1,7 @@
 import type { ButtonProps, MenuProps } from "antd";
 
 import ProfileIcon from "#src/assets/svg/header/profile.svg?react";
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { RiAccountCircleLine } from "#src/icons";
 import { loginPath } from "#src/router/extra-info";
 import { useAuthStore } from "#src/store";

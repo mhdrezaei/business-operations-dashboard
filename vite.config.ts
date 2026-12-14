@@ -167,7 +167,6 @@ export default defineConfig(({ mode }) => {
 				output: {
 					manualChunks: {
 						react: ["react", "react-dom", "react-router"],
-						antd: ["antd", "@ant-design/icons"],
 					},
 				},
 			},

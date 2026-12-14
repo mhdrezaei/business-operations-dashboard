@@ -1,4 +1,4 @@
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { useTabsStore } from "#src/store";
 import { cn } from "#src/utils";
 

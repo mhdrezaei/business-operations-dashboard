@@ -1,7 +1,8 @@
-import { AntdApp, JSSThemeProvider } from "#src/components";
+import { AntdApp } from "#src/components/antd-app";
+import { JSSThemeProvider } from "#src/components/jss-theme-provider";
 import { useLanguage, usePreferences, useScrollToHash } from "#src/hooks";
 import { AppVersionMonitor } from "#src/layout/widgets/version-monitor";
-import { ANT_DESIGN_LOCALE } from "#src/locales";
+import { ANT_DESIGN_LOCALE, ensureLocaleLoaded } from "#src/locales";
 import { theme as antdTheme, ConfigProvider, Grid } from "antd";
 
 import { JalaliLocaleListener } from "antd-jalali";
@@ -45,7 +46,7 @@ export default function App() {
 	 * @link https://ant.design/docs/react/i18n
 	 */
 	const getAntdLocale = () => {
-		return ANT_DESIGN_LOCALE[language];
+		return ANT_DESIGN_LOCALE[language] ?? ANT_DESIGN_LOCALE["fa-IR"];
 	};
 
 	/**
@@ -69,7 +70,15 @@ export default function App() {
 	 * @link https://www.i18next.com/overview/api#changelanguage
 	 */
 	useEffect(() => {
-		i18n.changeLanguage(language);
+		let cancelled = false;
+		ensureLocaleLoaded(language).then(() => {
+			if (!cancelled) {
+				i18n.changeLanguage(language);
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
 	}, [language, i18n.changeLanguage]);
 
 	/**

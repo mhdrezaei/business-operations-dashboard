@@ -1,6 +1,6 @@
 import type { MenuProps } from "antd";
 
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { cn } from "#src/utils";
 
 import { DownOutlined } from "@ant-design/icons";

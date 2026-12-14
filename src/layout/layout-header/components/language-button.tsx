@@ -2,7 +2,7 @@ import type { LanguageType } from "#src/locales";
 import type { ButtonProps, MenuProps } from "antd";
 
 import LanguageIcon from "#src/assets/svg/header/language.svg?react";
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { useLanguage } from "#src/hooks";
 import { getLanguageItems } from "#src/layout/widgets/preferences/blocks/general/utils";
 

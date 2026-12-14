@@ -13,8 +13,10 @@ const ExceptionUnknownComponent = lazy(() => import("#src/pages/exception/unknow
  */
 const pageModules = import.meta.glob([
 	"/src/pages/**/*.tsx",
-	// Exclude exception pages from lazy loading
+	// Exclude exception pages and unit tests from route chunks
 	"!/src/pages/exception/**/*.tsx",
+	"!/src/pages/**/*.test.tsx",
+	"!/src/pages/**/*.spec.tsx",
 ]);
 
 /**

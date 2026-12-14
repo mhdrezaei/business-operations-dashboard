@@ -1,4 +1,5 @@
-import { DateTimeDisplay, Scrollbar } from "#src/components";
+import { DateTimeDisplay } from "#src/components/date-time-display";
+import { Scrollbar } from "#src/components/scrollbar";
 import { useDeviceType, useLanguage, usePreferences } from "#src/hooks";
 import { cn } from "#src/utils";
 

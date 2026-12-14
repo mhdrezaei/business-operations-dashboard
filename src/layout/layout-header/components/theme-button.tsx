@@ -3,9 +3,8 @@ import type { CSSProperties } from "react";
 
 import SunIcon from "#src/assets/svg/header/sun.svg?react";
 import MoonIcon from "#src/assets/svg/header/theme.svg?react";
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { usePreferences } from "#src/hooks";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 import { flushSync } from "react-dom";
 
@@ -114,45 +113,16 @@ function injectViewTransitionStyles() {
 }
 
 function ThemeToggleIcon({ isDark }: { isDark: boolean }) {
-	const prefersReducedMotion = useReducedMotion();
+	const prefersReducedMotion = isBrowser && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const usesViewTransition = isBrowser && !!document.startViewTransition && !prefersReducedMotion;
 
-	if (usesViewTransition) {
-		return (
-			<span
-				className="relative inline-flex size-6 items-center justify-center"
-				style={{ viewTransitionName: "theme-toggle-icon" } as CSSProperties}
-				aria-hidden
-			>
-				{isDark ? <SunIcon className="size-6" /> : <MoonIcon className="size-6" />}
-			</span>
-		);
-	}
-
 	return (
-		<span className="relative inline-flex size-6 items-center justify-center" aria-hidden>
-			<AnimatePresence initial={false} mode="sync">
-				<motion.span
-					key={isDark ? "sun" : "moon"}
-					className="absolute inset-0 inline-flex items-center justify-center"
-					initial={prefersReducedMotion
-						? { opacity: 0 }
-						: isDark
-							? { opacity: 0, rotate: -140, scale: 0.2, filter: "blur(6px)" }
-							: { opacity: 0, x: 9, y: -6, rotate: 45, scale: 0.35, filter: "blur(5px)" }}
-					animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, filter: "blur(0px)" }}
-					exit={prefersReducedMotion
-						? { opacity: 0 }
-						: isDark
-							? { opacity: 0, rotate: 100, scale: 0.2, filter: "blur(5px)" }
-							: { opacity: 0, x: -9, y: 6, rotate: -45, scale: 0.25, filter: "blur(5px)" }}
-					transition={prefersReducedMotion
-						? { duration: 0.12 }
-						: { type: "spring", stiffness: 420, damping: 27, mass: 0.65 }}
-				>
-					{isDark ? <SunIcon className="size-6" /> : <MoonIcon className="size-6" />}
-				</motion.span>
-			</AnimatePresence>
+		<span
+			className="relative inline-flex size-6 items-center justify-center transition-transform duration-200"
+			style={usesViewTransition ? ({ viewTransitionName: "theme-toggle-icon" } as CSSProperties) : undefined}
+			aria-hidden
+		>
+			{isDark ? <SunIcon className="size-6" /> : <MoonIcon className="size-6" />}
 		</span>
 	);
 }

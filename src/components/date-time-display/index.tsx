@@ -3,13 +3,21 @@ import { cn } from "#src/utils";
 
 import { DoubleLeftOutlined, DoubleRightOutlined } from "@ant-design/icons";
 import { Button, theme, Typography } from "antd";
-import moment from "moment-jalaali";
 import { useEffect, useState } from "react";
 
-// Load Persian locale for moment-jalaali
-moment.loadPersian({ usePersianDigits: false, dialect: "persian-modern" });
-
 const { Text } = Typography;
+
+const persianDateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+	day: "numeric",
+	month: "long",
+	year: "numeric",
+});
+
+const englishDateFormatter = new Intl.DateTimeFormat("en-GB", {
+	calendar: "gregory",
+	day: "numeric",
+	month: "long",
+});
 
 export interface DateTimeDisplayProps {
 	className?: string
@@ -31,13 +39,9 @@ export function DateTimeDisplay({ className, sidebarCollapsed = false, onToggleC
 	}, []);
 
 	// Persian date - with Persian month names
-	const persianDateString = moment(currentTime).format("jD jMMMM jYYYY");
+	const persianDateString = persianDateFormatter.format(currentTime);
 
-	const englishDateString = new Intl.DateTimeFormat("en-GB", {
-		calendar: "gregory",
-		day: "numeric",
-		month: "long",
-	}).format(currentTime);
+	const englishDateString = englishDateFormatter.format(currentTime);
 
 	return (
 		<div className={cn(

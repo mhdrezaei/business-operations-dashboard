@@ -1,7 +1,7 @@
 import type { MenuProps } from "antd";
 import type { MenuItemType } from "../layout-menu/types";
 
-import { Scrollbar } from "#src/components";
+import { Scrollbar } from "#src/components/scrollbar";
 import { useLanguage, usePreferences } from "#src/hooks";
 
 import { theme as antdTheme, ConfigProvider, Typography } from "antd";
