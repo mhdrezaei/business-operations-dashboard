@@ -1,4 +1,4 @@
-import type { CompanyTypeOption, CrudAction, DomainPermissionAction } from "#src/api/user/types";
+import type { CompanyTypeOption, CrudAction, DomainPermissionAction, UserInfoType } from "#src/api/user/types";
 import type { AdminCapability } from "#src/utils/access-policy";
 import { useUserStore } from "#src/store";
 import { isString } from "#src/utils";
@@ -15,28 +15,94 @@ import {
 	normalizeAccessKey,
 } from "#src/utils/access-policy";
 
-import { useMatches } from "react-router";
+import { useCallback, useContext, useMemo } from "react";
+import { UNSAFE_RouteContext } from "react-router";
+import { useShallow } from "zustand/react/shallow";
 import { accessControlCodes, AccessControlRoles } from "./constants";
 
 export * from "./constants";
+
+const EMPTY_SERVICES: NonNullable<UserInfoType["services"]> = [];
+const EMPTY_DOMAINS: NonNullable<UserInfoType["domains"]> = [];
+const EMPTY_CARDS: NonNullable<UserInfoType["company_visible_cards"]> = [];
 
 /**
  * @fa تشخیص مجوز
  * @en Access judgment
  */
 export function useAccess() {
-	const matches = useMatches();
+	// Read the matched route from RouteContext rather than useMatches() so cached KeepAlive
+	// pages do not re-render on unrelated navigations or evaluate another route's permissions.
+	const routeContext = useContext(UNSAFE_RouteContext);
+	const matches = routeContext?.matches;
+	const currentRoute = matches?.[matches.length - 1];
+	const routePermissions = (currentRoute?.route as { handle?: { permissions?: string[] } } | undefined)?.handle?.permissions;
+
 	const {
 		roles: userRoles,
-		services: userServices = [],
-		domains: userDomains = [],
-		company_visible_cards: companyVisibleCards = [],
+		services: rawUserServices,
+		domains: rawUserDomains,
+		company_visible_cards: rawCompanyVisibleCards,
 		portal_viewer: portalViewer,
-		...userAccessState
-	} = useUserStore();
-	const currentRoute = matches[matches.length - 1];
+		role,
+		admin_role,
+		is_superuser,
+		is_staff,
+		is_service_admin,
+		admin_sections,
+		admin_section_actions,
+		can_manage_users,
+		can_manage_roles,
+		deputy_permissions,
+	} = useUserStore(
+		useShallow(state => ({
+			roles: state.roles,
+			services: state.services,
+			domains: state.domains,
+			company_visible_cards: state.company_visible_cards,
+			portal_viewer: state.portal_viewer,
+			role: state.role,
+			admin_role: state.admin_role,
+			is_superuser: state.is_superuser,
+			is_staff: state.is_staff,
+			is_service_admin: state.is_service_admin,
+			admin_sections: state.admin_sections,
+			admin_section_actions: state.admin_section_actions,
+			can_manage_users: state.can_manage_users,
+			can_manage_roles: state.can_manage_roles,
+			deputy_permissions: state.deputy_permissions,
+		})),
+	);
 
-	const isDomainAllowed = (domain?: string) => {
+	const userServices = rawUserServices ?? EMPTY_SERVICES;
+	const userDomains = rawUserDomains ?? EMPTY_DOMAINS;
+	const companyVisibleCards = rawCompanyVisibleCards ?? EMPTY_CARDS;
+
+	const userAccessState = useMemo(() => ({
+		role,
+		admin_role,
+		is_superuser,
+		is_staff,
+		is_service_admin,
+		admin_sections,
+		admin_section_actions,
+		can_manage_users,
+		can_manage_roles,
+		deputy_permissions,
+	}), [
+		role,
+		admin_role,
+		is_superuser,
+		is_staff,
+		is_service_admin,
+		admin_sections,
+		admin_section_actions,
+		can_manage_users,
+		can_manage_roles,
+		deputy_permissions,
+	]);
+
+	const isDomainAllowed = useCallback((domain?: string) => {
 		const normalizedDomain = normalizeAccessKey(domain);
 		if (!normalizedDomain) {
 			return false;
@@ -45,17 +111,16 @@ export function useAccess() {
 			return userDomains.map(normalizeAccessKey).includes(normalizedDomain);
 		}
 		return true;
-	};
+	}, [userDomains]);
 
 	/**
 	 * @fa بررسی دسترسی مسیر فعلی بر اساس کد مجوز
 	 * @en Determine whether the current route has a specified permission based on permission codes
 	 */
-	const hasAccessByCodes = (permission?: string | Array<string>) => {
+	const hasAccessByCodes = useCallback((permission?: string | Array<string>) => {
 		if (!permission)
 			return false;
-		const metaAuth = currentRoute?.handle?.permissions;
-		if (!metaAuth) {
+		if (!routePermissions) {
 			return false;
 		}
 		permission = isString(permission) ? [permission] : permission;
@@ -67,15 +132,15 @@ export function useAccess() {
 				}
 			}
 		}
-		const isAuth = metaAuth.some(item => permission.includes(item.toLowerCase()));
+		const isAuth = routePermissions.some(item => permission.includes(item.toLowerCase()));
 		return isAuth;
-	};
+	}, [routePermissions]);
 
 	/**
 	 * @fa تشخیص دسترسی کاربر بر اساس نقش
 	 * @en Determine whether the current user has a specified permission based on roles
 	 */
-	const hasAccessByRoles = (roles?: string | Array<string>) => {
+	const hasAccessByRoles = useCallback((roles?: string | Array<string>) => {
 		if (!roles || !userRoles) {
 			return false;
 		}
@@ -90,9 +155,9 @@ export function useAccess() {
 		}
 		const isAuth = userRoles.some(item => roles.includes(item.toLowerCase()));
 		return isAuth;
-	};
+	}, [userRoles]);
 
-	const hasDomainPermission = (
+	const hasDomainPermission = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 		serviceCode?: string,
@@ -105,9 +170,9 @@ export function useAccess() {
 			serviceCode,
 			trafficCompanyType,
 		});
-	};
+	}, [isDomainAllowed, userServices]);
 
-	const hasDomainPermissionByServiceId = (
+	const hasDomainPermissionByServiceId = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 		serviceId?: number | null,
@@ -123,9 +188,9 @@ export function useAccess() {
 			serviceId,
 			trafficCompanyType,
 		});
-	};
+	}, [hasDomainPermission, isDomainAllowed, userServices]);
 
-	const getPermittedServiceIds = (
+	const getPermittedServiceIds = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 	) => {
@@ -133,9 +198,9 @@ export function useAccess() {
 			return [];
 		}
 		return getPermittedServiceIdsForDomain(userServices, domain, action);
-	};
+	}, [isDomainAllowed, userServices]);
 
-	const getPermittedServiceCodes = (
+	const getPermittedServiceCodes = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 	) => {
@@ -143,9 +208,9 @@ export function useAccess() {
 			return [];
 		}
 		return getPermittedServiceCodesForDomain(userServices, domain, action);
-	};
+	}, [isDomainAllowed, userServices]);
 
-	const getPermittedTrafficCompanyTypes = (
+	const getPermittedTrafficCompanyTypes = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 		serviceId?: number | null,
@@ -154,9 +219,9 @@ export function useAccess() {
 			return [];
 		}
 		return getPermittedTrafficCompanyTypesForDomain(userServices, domain, action, serviceId);
-	};
+	}, [isDomainAllowed, userServices]);
 
-	const getPermittedCompanyTypes = (
+	const getPermittedCompanyTypes = useCallback((
 		domain?: string,
 		action: DomainPermissionAction = "view",
 		serviceId?: number | null,
@@ -165,13 +230,13 @@ export function useAccess() {
 			return [];
 		}
 		return getPermittedCompanyTypesForDomain(userServices, domain, action, serviceId);
-	};
+	}, [isDomainAllowed, userServices]);
 
-	const hasAdminPanelAccess = (target: Parameters<typeof hasAdminAccess>[1]) => {
+	const hasAdminPanelAccess = useCallback((target: Parameters<typeof hasAdminAccess>[1]) => {
 		return hasAdminAccess(userAccessState, target);
-	};
+	}, [userAccessState]);
 
-	const hasCompanyCardAccess = (cardCode?: string) => {
+	const hasCompanyCardAccess = useCallback((cardCode?: string) => {
 		const normalizedCardCode = normalizeAccessKey(cardCode);
 		if (!normalizedCardCode) {
 			return false;
@@ -181,28 +246,28 @@ export function useAccess() {
 			return true;
 		}
 		return normalizedCards.includes(normalizedCardCode);
-	};
+	}, [companyVisibleCards]);
 
-	const hasAdminUserCapability = (capability: AdminCapability) => {
+	const hasAdminUserCapability = useCallback((capability: AdminCapability) => {
 		return hasAdminCapability(userAccessState, capability);
-	};
+	}, [userAccessState]);
 
 	const isPortalViewer = Boolean(portalViewer?.assigned);
-	const isFullAdmin = isFullAdminUser(userAccessState);
+	const isFullAdmin = useMemo(() => isFullAdminUser(userAccessState), [userAccessState]);
 
 	/**
 	 * @fa بررسی دسترسی به عمل خاص در بخش مدیریتی
 	 * @en Check if user has a specific CRUD action within an admin section
 	 * @example hasAdminAction("users", "create") // Can create users?
 	 */
-	const hasAdminAction = (
+	const hasAdminAction = useCallback((
 		target: Parameters<typeof hasAdminSectionAction>[1],
 		action: CrudAction,
 	) => {
 		return hasAdminSectionAction(userAccessState, target, action);
-	};
+	}, [userAccessState]);
 
-	return {
+	return useMemo(() => ({
 		hasAccessByCodes,
 		hasAccessByRoles,
 		hasDomainPermission,
@@ -217,5 +282,20 @@ export function useAccess() {
 		hasAdminUserCapability,
 		isPortalViewer,
 		isFullAdmin,
-	};
+	}), [
+		hasAccessByCodes,
+		hasAccessByRoles,
+		hasDomainPermission,
+		hasDomainPermissionByServiceId,
+		getPermittedServiceIds,
+		getPermittedServiceCodes,
+		getPermittedCompanyTypes,
+		getPermittedTrafficCompanyTypes,
+		hasCompanyCardAccess,
+		hasAdminPanelAccess,
+		hasAdminAction,
+		hasAdminUserCapability,
+		isPortalViewer,
+		isFullAdmin,
+	]);
 }
