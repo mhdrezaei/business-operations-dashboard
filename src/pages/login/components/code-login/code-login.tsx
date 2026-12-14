@@ -1,6 +1,6 @@
 import type { Step } from "./code-login.constants";
 import { fetchOtpLogin, fetchRequestOtp } from "#src/api/user";
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { IR_MOBILE_PHONE_REGEXP } from "#src/constants/regular-expressions";
 
 import { useAuthStore } from "#src/store";

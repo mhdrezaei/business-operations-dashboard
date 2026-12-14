@@ -2,7 +2,7 @@ import type { ButtonProps, GlobalToken } from "antd";
 import type { NotificationItem } from "./types";
 
 import NotificationIcon from "#src/assets/svg/header/notification.svg?react";
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import {
 	formatNotificationDate,
 	getCompactNotificationBody,
@@ -26,7 +26,6 @@ import {
 } from "@ant-design/icons";
 import { useToggle } from "ahooks";
 import { Badge, Button, Empty, Popover, Spin, Tag, theme, Tooltip, Typography } from "antd";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -248,106 +247,99 @@ export const NotificationPopup: React.FC<Props> = ({
 							</div>
 						) : (
 							<div className="flex flex-col gap-2">
-								<AnimatePresence>
-									{items.map((item, index) => {
-										const cat = getCategoryBadge(item, token);
-										return (
-											<motion.div
-												key={item.id}
-												initial={{ opacity: 0, y: 6 }}
-												animate={{ opacity: 1, y: 0 }}
-												exit={{ opacity: 0, scale: 0.98 }}
-												transition={{ duration: 0.15, delay: index * 0.03 }}
-												whileHover={{ scale: 1.01 }}
-												onClick={() => handleClick(item)}
-												className="group relative cursor-pointer overflow-hidden rounded-xl border p-3 transition-all"
-												style={{
-													borderColor: item.isRead
-														? token.colorBorderSecondary
-														: `${token.colorPrimary}44`,
-													backgroundColor: item.isRead
-														? token.colorBgContainer
-														: `${token.colorPrimary}06`,
-												}}
-											>
-												{/* Accent indicator line on right/left */}
-												{!item.isRead && (
-													<div
-														className="absolute inset-y-0 start-0 w-1 rounded-e-full"
-														style={{ backgroundColor: token.colorPrimary }}
-													/>
-												)}
+								{items.map((item) => {
+									const cat = getCategoryBadge(item, token);
+									return (
+										<div
+											key={item.id}
+											onClick={() => handleClick(item)}
+											className="group relative cursor-pointer overflow-hidden rounded-xl border p-3 transition-all duration-150 hover:scale-[1.01]"
+											style={{
+												borderColor: item.isRead
+													? token.colorBorderSecondary
+													: `${token.colorPrimary}44`,
+												backgroundColor: item.isRead
+													? token.colorBgContainer
+													: `${token.colorPrimary}06`,
+											}}
+										>
+											{/* Accent indicator line on right/left */}
+											{!item.isRead && (
+												<div
+													className="absolute inset-y-0 start-0 w-1 rounded-e-full"
+													style={{ backgroundColor: token.colorPrimary }}
+												/>
+											)}
 
-												<div className="ps-1.5">
-													{/* Card Header: Category + Status Badge */}
-													<div className="mb-1.5 flex items-center justify-between gap-2">
-														<div className="flex items-center gap-1.5">
-															<span
-																className="flex h-5 w-5 items-center justify-center rounded-md text-xs"
-																style={{ backgroundColor: cat.bg, color: cat.color }}
-															>
-																{cat.icon}
-															</span>
-															<span
-																className="text-[11px] font-medium"
-																style={{ color: cat.color }}
-															>
-																{t(`widgets.notificationCategory.${cat.catId}`)}
-															</span>
-														</div>
-
-														<div className="flex items-center gap-1">
-															<Tag
-																color={item.isRead ? "default" : "processing"}
-																className="!m-0 !rounded-md !px-1.5 !py-0 !text-[10px] !border-none"
-															>
-																{item.isRead ? t("widgets.notificationRead") : t("widgets.notificationUnread")}
-															</Tag>
-														</div>
+											<div className="ps-1.5">
+												{/* Card Header: Category + Status Badge */}
+												<div className="mb-1.5 flex items-center justify-between gap-2">
+													<div className="flex items-center gap-1.5">
+														<span
+															className="flex h-5 w-5 items-center justify-center rounded-md text-xs"
+															style={{ backgroundColor: cat.bg, color: cat.color }}
+														>
+															{cat.icon}
+														</span>
+														<span
+															className="text-[11px] font-medium"
+															style={{ color: cat.color }}
+														>
+															{t(`widgets.notificationCategory.${cat.catId}`)}
+														</span>
 													</div>
 
-													{/* Title */}
-													<Typography.Text
-														strong
-														className="mb-1 block text-xs leading-snug line-clamp-1 group-hover:text-primary transition-colors"
-													>
-														{item.title}
-													</Typography.Text>
-
-													{/* Message */}
-													<p
-														className="mb-2 text-[11px] leading-relaxed line-clamp-2"
-														style={{ color: token.colorTextSecondary }}
-													>
-														{getCompactNotificationBody(item)}
-													</p>
-
-													{/* Footer with date & arrow */}
-													<div
-														className="flex items-center justify-between pt-1 border-t text-[10px]"
-														style={{
-															borderColor: token.colorBorderSecondary,
-															color: token.colorTextTertiary,
-														}}
-													>
-														<span className="flex items-center gap-1">
-															<CalendarOutlined className="text-[10px]" />
-															<span>{formatNotificationDate(item.createdAt)}</span>
-														</span>
-
-														<span
-															className="flex items-center gap-0.5 font-medium opacity-0 group-hover:opacity-100 transition-opacity"
-															style={{ color: token.colorPrimary }}
+													<div className="flex items-center gap-1">
+														<Tag
+															color={item.isRead ? "default" : "processing"}
+															className="!m-0 !rounded-md !px-1.5 !py-0 !text-[10px] !border-none"
 														>
-															<span>مشاهده</span>
-															<LeftOutlined className="text-[8px]" />
-														</span>
+															{item.isRead ? t("widgets.notificationRead") : t("widgets.notificationUnread")}
+														</Tag>
 													</div>
 												</div>
-											</motion.div>
-										);
-									})}
-								</AnimatePresence>
+
+												{/* Title */}
+												<Typography.Text
+													strong
+													className="mb-1 block text-xs leading-snug line-clamp-1 group-hover:text-primary transition-colors"
+												>
+													{item.title}
+												</Typography.Text>
+
+												{/* Message */}
+												<p
+													className="mb-2 text-[11px] leading-relaxed line-clamp-2"
+													style={{ color: token.colorTextSecondary }}
+												>
+													{getCompactNotificationBody(item)}
+												</p>
+
+												{/* Footer with date & arrow */}
+												<div
+													className="flex items-center justify-between pt-1 border-t text-[10px]"
+													style={{
+														borderColor: token.colorBorderSecondary,
+														color: token.colorTextTertiary,
+													}}
+												>
+													<span className="flex items-center gap-1">
+														<CalendarOutlined className="text-[10px]" />
+														<span>{formatNotificationDate(item.createdAt)}</span>
+													</span>
+
+													<span
+														className="flex items-center gap-0.5 font-medium opacity-0 group-hover:opacity-100 transition-opacity"
+														style={{ color: token.colorPrimary }}
+													>
+														<span>مشاهده</span>
+														<LeftOutlined className="text-[8px]" />
+													</span>
+												</div>
+											</div>
+										</div>
+									);
+								})}
 							</div>
 						)}
 					</div>

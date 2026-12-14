@@ -2,7 +2,7 @@ import type { Step } from "./forgot-password.constants";
 import type { ForgotPasswordFormType } from "./forgot-password.types";
 import { fetchForgotPasswordConfirm, fetchForgotPasswordRequest } from "#src/api/user";
 
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { IR_MOBILE_PHONE_REGEXP } from "#src/constants/regular-expressions";
 import { EditOutlined, LeftOutlined } from "@ant-design/icons";
 import { useCountDown } from "ahooks";

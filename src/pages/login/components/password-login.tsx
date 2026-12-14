@@ -1,4 +1,4 @@
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { PASSWORD_RULES, USERNAME_RULES } from "#src/constants";
 import { useAuthStore } from "#src/store";
 

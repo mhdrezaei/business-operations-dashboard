@@ -10,22 +10,25 @@ interface LanguageModule<T> {
  */
 type LanguageFileMap = Record<string, LanguageModule<LanguageFileMap>>;
 
-export function getDeDeLang() {
-	const langFiles = import.meta.glob<LanguageFileMap>("./de-DE/**/*.json", {
-		import: "default",
-		eager: true,
-	});
-	const result = organizeLanguageFiles(langFiles);
-	return result;
+async function loadLanguageFiles(loaders: Record<string, () => Promise<LanguageFileMap>>) {
+	const entries = await Promise.all(
+		Object.entries(loaders).map(async ([key, load]) => [key, await load()] as const),
+	);
+	return organizeLanguageFiles(Object.fromEntries(entries));
 }
 
-export function getEnUsLang() {
+export function loadDeDeLang() {
+	const langFiles = import.meta.glob<LanguageFileMap>("./de-DE/**/*.json", {
+		import: "default",
+	});
+	return loadLanguageFiles(langFiles);
+}
+
+export function loadEnUsLang() {
 	const langFiles = import.meta.glob<LanguageFileMap>("./en-US/**/*.json", {
 		import: "default",
-		eager: true,
 	});
-	const result = organizeLanguageFiles(langFiles);
-	return result;
+	return loadLanguageFiles(langFiles);
 }
 
 export function getFaIrLang() {

@@ -1,4 +1,5 @@
 import type { LanguageType } from "#src/locales";
+import { ensureLocaleLoaded } from "#src/locales";
 import { usePreferencesStore } from "#src/store";
 
 import { useCallback, useMemo } from "react";
@@ -10,6 +11,7 @@ export function useLanguage() {
 
 	const handleChangeLanguage = useCallback(
 		async (locale: LanguageType) => {
+			await ensureLocaleLoaded(locale);
 			// store language
 			changeLanguage(locale);
 			// react-i18n language

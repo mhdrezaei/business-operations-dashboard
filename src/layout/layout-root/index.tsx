@@ -1,4 +1,4 @@
-import { PageError } from "#src/components";
+import { PageError } from "#src/components/page-error";
 import { notificationUnreadCountQuery } from "#src/features/notification/queries/notifications.queries";
 import { usePreferences } from "#src/hooks";
 import { AuthGuard } from "#src/router/guard";

@@ -1,4 +1,4 @@
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 
 import { usePreferences } from "#src/hooks";
 import { cn } from "#src/utils";

@@ -1,34 +1,56 @@
+import type { Locale } from "antd/es/locale";
 import type { InitOptions } from "i18next";
 
-import deDE from "antd/locale/de_DE";
-import enUS from "antd/locale/en_US";
 import faIR from "antd/locale/fa_IR";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { getDeDeLang, getEnUsLang, getFaIrLang } from "./helper";
+import { getFaIrLang, loadDeDeLang, loadEnUsLang } from "./helper";
 
 export * from "./t";
 
 export type LanguageType = "de-DE" | "en-US" | "fa-IR";
 
-export const ANT_DESIGN_LOCALE = {
-	"de-DE": deDE,
-	"en-US": enUS,
+export const ANT_DESIGN_LOCALE: Partial<Record<LanguageType, Locale>> = {
 	"fa-IR": faIR,
 };
 
 export const i18nResources = {
-	"de-DE": {
-		translation: getDeDeLang(),
-	},
-	"en-US": {
-		translation: getEnUsLang(),
-	},
 	"fa-IR": {
 		translation: getFaIrLang(),
 	},
 };
+
+const localeLoadPromises: Partial<Record<LanguageType, Promise<void>>> = {};
+
+export function ensureLocaleLoaded(locale: LanguageType): Promise<void> {
+	if (locale === "fa-IR" || (i18next.hasResourceBundle(locale, "translation") && ANT_DESIGN_LOCALE[locale])) {
+		return Promise.resolve();
+	}
+
+	if (!localeLoadPromises[locale]) {
+		localeLoadPromises[locale] = (async () => {
+			if (locale === "de-DE") {
+				const [translation, antdLocale] = await Promise.all([
+					loadDeDeLang(),
+					import("antd/locale/de_DE"),
+				]);
+				ANT_DESIGN_LOCALE["de-DE"] = antdLocale.default;
+				i18next.addResourceBundle("de-DE", "translation", translation, true, true);
+			}
+			else if (locale === "en-US") {
+				const [translation, antdLocale] = await Promise.all([
+					loadEnUsLang(),
+					import("antd/locale/en_US"),
+				]);
+				ANT_DESIGN_LOCALE["en-US"] = antdLocale.default;
+				i18next.addResourceBundle("en-US", "translation", translation, true, true);
+			}
+		})();
+	}
+
+	return localeLoadPromises[locale]!;
+}
 
 export const i18nInitOptions: InitOptions = {
 	// اگر می‌خوای پیش‌فرض آلمانی باشد:

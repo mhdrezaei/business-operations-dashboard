@@ -1,6 +1,6 @@
 import type { ButtonProps } from "antd";
 
-import { BasicButton } from "#src/components";
+import { BasicButton } from "#src/components/basic-button";
 import { useDeviceType, useLanguage, usePreferences } from "#src/hooks";
 import { useLayout } from "#src/layout/hooks/use-layout";
 import { loginPath } from "#src/router/extra-info";

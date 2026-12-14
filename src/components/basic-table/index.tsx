@@ -5,13 +5,12 @@ import type { CSSProperties, ReactNode } from "react";
 
 import ContractFilterSearchIcon from "#src/assets/svg/header/contract-filter-search.svg?react";
 import TableHeaderIcon from "#src/assets/svg/header/table.svg?react";
-import { footerHeight as layoutFooterHeight } from "#src/layout/constants";
+import { getMainScrollContainer, footerHeight as layoutFooterHeight } from "#src/layout/constants";
 
 import { usePreferencesStore } from "#src/store";
 import { cn, isObject, isUndefined } from "#src/utils";
 import { DownOutlined, LoadingOutlined, UpOutlined } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
-import { useSize } from "ahooks";
 import { ConfigProvider, Grid, theme } from "antd";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,7 +65,7 @@ export function BasicTable<
 	const showFilterHeading = props.showFilterHeading ?? true;
 	const tableTitle = props.tableTitle ?? props.headerTitle ?? "لیست موارد";
 	const tableSubtitle = props.tableSubtitle ?? "موارد ثبت‌شده را مشاهده و مدیریت کنید.";
-	const tableIcon = props.tableIcon ?? <TableHeaderIcon />;
+	const tableIcon = useMemo(() => props.tableIcon ?? <TableHeaderIcon />, [props.tableIcon]);
 	// A stable columns reference lets rc-table skip re-rendering every row when the page re-renders for unrelated reasons.
 	const isRtl = antdContext.direction === "rtl";
 	const hasRequest = !!props.request;
@@ -74,7 +73,7 @@ export function BasicTable<
 		() => withServerSorting(withSearchableSelects(normalizeFixedColumns(props.columns, isRtl)), hasRequest),
 		[props.columns, isRtl, hasRequest],
 	);
-	const tableHeader = (
+	const tableHeader = useMemo(() => (
 		<div className="basic-table-toolbar-heading">
 			<span className="basic-table-toolbar-heading__icon" aria-hidden="true">{tableIcon}</span>
 			<span className="basic-table-toolbar-heading__copy">
@@ -82,20 +81,19 @@ export function BasicTable<
 				<span className="basic-table-toolbar-heading__subtitle">{tableSubtitle}</span>
 			</span>
 		</div>
-	);
+	), [tableIcon, tableTitle, tableSubtitle]);
 	const [filterCollapsed, setFilterCollapsed] = useState(false);
 	const autoSearchDebounceTime = Math.max(0, props.autoSearchDebounceTime ?? 0);
 	const tableWrapperRef = useRef<HTMLDivElement>(null);
-	const size = useSize(tableWrapperRef);
-	const {
-		enableFooter,
-		fixedFooter,
-	} = usePreferencesStore();
+	const enableFooter = usePreferencesStore(state => state.enableFooter);
+	const fixedFooter = usePreferencesStore(state => state.fixedFooter);
+	const adaptiveEnabled = Boolean(adaptive);
+	const adaptiveOffsetBottom = isObject(adaptive) ? (adaptive.offsetBottom ?? 16) : 16;
 	/**
 	 * @description چرا در جدول پويا scrollY را initial تنظيم مي کنيم
 	 * @see https://gist.github.com/condorheroblog/557c18c61084a1296b716bcb1203315e
 	 */
-	const [scrollY, setScrollY] = useState<number | string | undefined>(adaptive ? "initial" : undefined);
+	const [scrollY, setScrollY] = useState<number | string | undefined>(adaptiveEnabled ? "initial" : undefined);
 	const autoSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const getObjectRefCurrent = <T,>(ref: unknown): T | undefined => {
@@ -117,9 +115,9 @@ export function BasicTable<
 		return 0;
 	}, [enableFooter, fixedFooter]);
 
-	const getPaginationProps = () => {
+	const paginationProps = useMemo(() => {
 		if (props.pagination === false) {
-			return false;
+			return false as const;
 		}
 
 		return {
@@ -130,7 +128,7 @@ export function BasicTable<
 			showTotal: total => t("common.pagination", { total }),
 			...props.pagination,
 		} satisfies TablePaginationConfig;
-	};
+	}, [props.pagination, t]);
 
 	/**
 	 * @description محاسبه ارتفاع صفحه بندي
@@ -140,22 +138,16 @@ export function BasicTable<
 	 * نمي توان ارتفاع صفحه بندي را با DOM محاسبه کرد چون pagination يک زيرکامپوننت است
 	 */
 	const paginationHeight = useMemo(() => {
-		const paginationProps = getPaginationProps();
-		const isPaginationDisabled = paginationProps === false;
-		if (isPaginationDisabled) {
+		if (paginationProps === false) {
 			return 0;
 		}
-		else {
-			if (paginationProps.size === "default") {
-				// ارتفاع پيش فرض صفحه بندي 32px است
-				return 32 + 16 + 16;
-			}
-			else {
-				// ارتفاع صفحه بندي کوچک 24px است
-				return 24 + 16 + 16;
-			}
+		if (paginationProps.size === "default") {
+			// ارتفاع پيش فرض صفحه بندي 32px است
+			return 32 + 16 + 16;
 		}
-	}, [getPaginationProps]);
+		// ارتفاع صفحه بندي کوچک 24px است
+		return 24 + 16 + 16;
+	}, [paginationProps]);
 
 	/**
 	 * @description ارتفاع جدول به صورت تطبيقي
@@ -163,47 +155,80 @@ export function BasicTable<
 	 * @see https://github.com/ant-design/ant-design/issues/23974
 	 */
 	useEffect(() => {
-		if (!isUndefined(props.scroll?.y)) {
-			// اگر scroll.y تنظيم شده باشد، تطبيقي انجام نمي شود
+		if (!adaptiveEnabled || !isUndefined(props.scroll?.y)) {
+			// اگر adaptive غيرفعال باشد يا scroll.y تنظيم شده باشد، تطبيقي انجام نمي شود
 			return;
 		}
 
-		if (adaptive && tableWrapperRef.current && size?.height) {
-			const basicTable = tableWrapperRef.current.getElementsByClassName(BASIC_TABLE_ROOT_CLASS_NAME)[0];
+		const wrapper = tableWrapperRef.current;
+		if (!wrapper) {
+			return;
+		}
 
-			if (!basicTable)
+		const updateAdaptiveHeight = () => {
+			const currentWrapper = tableWrapperRef.current;
+			if (!currentWrapper || !currentWrapper.isConnected) {
 				return;
+			}
 
-			const tableWrapperRect = tableWrapperRef.current.getBoundingClientRect();
+			const tableWrapperRect = currentWrapper.getBoundingClientRect();
+			// Skip hidden/detached KeepAlive containers (0x0) or tables below the viewport
+			if (tableWrapperRect.height <= 0 || tableWrapperRect.top > window.innerHeight) {
+				return;
+			}
 
-			// اگر جدول خارج از صفحه باشد، تطبيقي انجام نمي شود
-			if (tableWrapperRect.top > window.innerHeight) {
+			const basicTable = currentWrapper.getElementsByClassName(BASIC_TABLE_ROOT_CLASS_NAME)[0];
+			if (!basicTable) {
 				return;
 			}
 
 			const tableBody = basicTable.querySelector("div.ant-table-body");
-
-			if (!tableBody)
+			if (!tableBody) {
 				return;
+			}
 
-			// گرفتن مرزهاي عنصر
 			const tableBodyRect = tableBody.getBoundingClientRect();
-
-			// 16 مقدار padding در BasicContent است
-			const offsetBottom = isObject(adaptive) ? (adaptive.offsetBottom ?? 16) : 16;
-
-			const realOffsetBottom = offsetBottom + paginationHeight + footerHeight;
+			const realOffsetBottom = adaptiveOffsetBottom + paginationHeight + footerHeight;
 
 			// the layout content scrolls and the filter card sits above the body, so never collapse below a few readable rows
 			const bodyHeight = Math.max(MIN_ADAPTIVE_BODY_HEIGHT, window.innerHeight - tableBodyRect.top - realOffsetBottom);
-			/**
-			 * @fa scroll.y مقدار max-height را تنظيم مي کند، پس بايد height را دستي تنظيم کرد
-			 * @en scroll.y sets the max-height, so we need to set the height manually
-			 */
-			tableBody.setAttribute("style", `overflow-y: auto;min-height: ${bodyHeight}px;max-height: ${bodyHeight}px;`);
-			setScrollY(bodyHeight);
-		}
-	}, [size, adaptive, paginationHeight, footerHeight, props.scroll?.y]);
+			const nextStyle = `overflow-y: auto;min-height: ${bodyHeight}px;max-height: ${bodyHeight}px;`;
+			if (tableBody.getAttribute("style") !== nextStyle) {
+				/**
+				 * @fa scroll.y مقدار max-height را تنظيم مي کند، پس بايد height را دستي تنظيم کرد
+				 * @en scroll.y sets the max-height, so we need to set the height manually
+				 */
+				tableBody.setAttribute("style", nextStyle);
+			}
+			// eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect
+			setScrollY(prev => (prev === bodyHeight ? prev : bodyHeight));
+		};
+
+		updateAdaptiveHeight();
+
+		let rafId: number | null = null;
+		const scheduleUpdate = () => {
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+			}
+			rafId = requestAnimationFrame(() => {
+				rafId = null;
+				updateAdaptiveHeight();
+			});
+		};
+
+		const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleUpdate) : null;
+		observer?.observe(wrapper);
+		window.addEventListener("resize", scheduleUpdate);
+
+		return () => {
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+			}
+			observer?.disconnect();
+			window.removeEventListener("resize", scheduleUpdate);
+		};
+	}, [adaptiveEnabled, adaptiveOffsetBottom, paginationHeight, footerHeight, props.scroll?.y]);
 
 	useEffect(() => {
 		return () => {
@@ -214,7 +239,7 @@ export function BasicTable<
 		};
 	}, []);
 
-	const getLoadingProps = () => {
+	const loadingProps = useMemo(() => {
 		if (props.loading === false) {
 			return false;
 		}
@@ -225,11 +250,11 @@ export function BasicTable<
 			indicator: <LoadingOutlined spin />,
 			...props.loading,
 		};
-	};
+	}, [props.loading]);
 
-	const getSearchProps = () => {
+	const searchProps = useMemo(() => {
 		if (props.search === false) {
-			return false;
+			return false as const;
 		}
 
 		return {
@@ -245,9 +270,9 @@ export function BasicTable<
 			collapsed: false,
 			collapseRender: () => null,
 		};
-	};
+	}, [props.search, screens.md]);
 
-	const getFormProps = () => {
+	const formProps = useMemo(() => {
 		const originalFormProps = props.form ?? {};
 		if (props.search === false) {
 			return originalFormProps;
@@ -275,7 +300,37 @@ export function BasicTable<
 				}, autoSearchDebounceTime);
 			},
 		};
-	};
+	}, [props.form, props.search, props.formRef, props.actionRef, autoSearchDebounceTime]);
+
+	const scrollProps = useMemo(() => ({
+		y: scrollY,
+		x: "max-content",
+		...props.scroll,
+	}), [scrollY, props.scroll]);
+
+	const optionsProps = useMemo(() => ({
+		fullScreen: true,
+		...props.options,
+	}), [props.options]);
+
+	const expandableProps = useMemo(() => ({
+		...props.expandable,
+	}), [props.expandable]);
+
+	const stickyProps = useMemo(() => {
+		if (props.sticky === false) {
+			return false;
+		}
+		if (props.sticky !== undefined) {
+			return props.sticky;
+		}
+		if (!adaptiveEnabled && isUndefined(props.scroll?.y)) {
+			return { getContainer: getMainScrollContainer };
+		}
+		return undefined;
+	}, [props.sticky, adaptiveEnabled, props.scroll?.y]);
+
+	const isStickyHeader = Boolean(stickyProps);
 
 	return (
 		<div
@@ -364,30 +419,17 @@ export function BasicTable<
 				{...props}
 				columns={tableColumns}
 				headerTitle={tableHeader}
-				options={{
-					fullScreen: true,
-					...props.options,
-				}}
+				options={optionsProps}
 				rootClassName={cn(BASIC_TABLE_ROOT_CLASS_NAME, props.rootClassName)}
-				className={cn(classes.basicTable, props.className)}
+				className={cn(classes.basicTable, isStickyHeader && "sticky-header-table", props.className)}
 				tableClassName={cn("basic-table-grid", props.tableClassName)}
-				scroll={{ y: scrollY, x: "max-content", ...props.scroll }}
-				loading={getLoadingProps()}
-				pagination={getPaginationProps()}
-				search={getSearchProps()}
-				form={getFormProps()}
-				expandable={{
-					// expandIcon: ({ expanded, onExpand, record }) => {
-					// 	return expanded
-					// 		? (
-					// 			<RightOutlined onClick={e => onExpand(record, e)} />
-					// 		)
-					// 		: (
-					// 			<DownOutlined onClick={e => onExpand(record, e)} />
-					// 		);
-					// },
-					...props.expandable,
-				}}
+				sticky={stickyProps}
+				scroll={scrollProps}
+				loading={loadingProps}
+				pagination={paginationProps}
+				search={searchProps}
+				form={formProps}
+				expandable={expandableProps}
 			/>
 		</div>
 	);

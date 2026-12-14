@@ -1,4 +1,5 @@
-import { GlobalSpin, Scrollbar } from "#src/components";
+import { GlobalSpin } from "#src/components/global-spin";
+import { Scrollbar } from "#src/components/scrollbar";
 import { useLayoutContentStyle } from "#src/hooks";
 import { LayoutFooter } from "#src/layout";
 import { ELEMENT_ID_MAIN_CONTENT } from "#src/layout/constants";
