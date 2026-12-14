@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import ContractFilterSearchIcon from "#src/assets/svg/header/contract-filter-search.svg?react";
 import TableHeaderIcon from "#src/assets/svg/header/table.svg?react";
-import { footerHeight as layoutFooterHeight } from "#src/layout/constants";
+import { getMainScrollContainer, footerHeight as layoutFooterHeight } from "#src/layout/constants";
 
 import { usePreferencesStore } from "#src/store";
 import { cn, isObject, isUndefined } from "#src/utils";
@@ -317,6 +317,21 @@ export function BasicTable<
 		...props.expandable,
 	}), [props.expandable]);
 
+	const stickyProps = useMemo(() => {
+		if (props.sticky === false) {
+			return false;
+		}
+		if (props.sticky !== undefined) {
+			return props.sticky;
+		}
+		if (!adaptiveEnabled && isUndefined(props.scroll?.y)) {
+			return { getContainer: getMainScrollContainer };
+		}
+		return undefined;
+	}, [props.sticky, adaptiveEnabled, props.scroll?.y]);
+
+	const isStickyHeader = Boolean(stickyProps);
+
 	return (
 		<div
 			className={cn("basic-table-shell h-full", filterCollapsed && "basic-table-shell--collapsed")}
@@ -406,8 +421,9 @@ export function BasicTable<
 				headerTitle={tableHeader}
 				options={optionsProps}
 				rootClassName={cn(BASIC_TABLE_ROOT_CLASS_NAME, props.rootClassName)}
-				className={cn(classes.basicTable, props.className)}
+				className={cn(classes.basicTable, isStickyHeader && "sticky-header-table", props.className)}
 				tableClassName={cn("basic-table-grid", props.tableClassName)}
+				sticky={stickyProps}
 				scroll={scrollProps}
 				loading={loadingProps}
 				pagination={paginationProps}

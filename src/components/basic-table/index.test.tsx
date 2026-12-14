@@ -1,3 +1,4 @@
+import { getMainScrollContainer } from "#src/layout/constants";
 import { usePreferencesStore } from "#src/store";
 import { act, render } from "@testing-library/react";
 import { ConfigProvider } from "antd";
@@ -79,6 +80,10 @@ describe("basicTable", () => {
 		expect(second.options).toBe(first.options);
 		expect(second.expandable).toBe(first.expandable);
 		expect(second.headerTitle).toBe(first.headerTitle);
+		expect(second.sticky).toBe(first.sticky);
+		expect(first.sticky).toEqual({ getContainer: getMainScrollContainer });
+		expect(first.scroll.y).toBeUndefined();
+		expect(first.className).toContain("sticky-header-table");
 	});
 
 	it("observes resize only when adaptive is enabled and skips redundant scrollY updates", () => {
