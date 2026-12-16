@@ -1,21 +1,18 @@
-import type { ProCoreActionType } from "@ant-design/pro-components";
+import type { MenuProps } from "antd";
 import type { TFunction } from "i18next";
-import type { ReactNode } from "react";
 import type { ContractServicePath } from "../../../api/contracts.api";
 import type { ContractCreateRouteState } from "../../../shared/utils/contract-routes";
 import type { ContractListItemType } from "../../model/contracts.list.types";
 import { BasicButton } from "#src/components";
 import { TableActionDownloadIcon, TableActionEditIcon, TableActionEyeIcon, TableActionTrashIcon } from "#src/icons";
-import { FileProtectOutlined, PlusCircleOutlined, PrinterOutlined } from "@ant-design/icons";
-import { Popconfirm } from "antd";
+import { FileProtectOutlined, MoreOutlined, PlusCircleOutlined, PrinterOutlined } from "@ant-design/icons";
+import { Dropdown } from "antd";
 import { memo } from "react";
 import { buildContractEditPath } from "../../../shared/utils/contract-routes";
-import { getContractDeleteWarnings, getContractPdfBlockReason } from "../../model/contract-list";
-import { ContractDeleteConfirmTitle } from "./ContractDeleteConfirmTitle";
+import { getContractPdfBlockReason } from "../../model/contract-list";
 
 export interface ContractRowActionsCellProps {
 	record: ContractListItemType
-	action?: ProCoreActionType<object>
 	service: ContractServicePath
 	companyType: string
 	perms: {
@@ -32,13 +29,12 @@ export interface ContractRowActionsCellProps {
 	onAdditionalInfo: (record: ContractListItemType) => void
 	onDownloadPdf: (record: ContractListItemType) => void
 	onSignFlow: (record: ContractListItemType) => void
-	onDelete: (record: ContractListItemType, action?: ProCoreActionType<object>) => void
+	onDelete: (record: ContractListItemType) => void
 	t: TFunction<"translation", undefined>
 }
 
 export const ContractRowActionsCell = memo(({
 	record,
-	action,
 	service,
 	companyType,
 	perms,
@@ -52,114 +48,95 @@ export const ContractRowActionsCell = memo(({
 	onDelete,
 	t,
 }: ContractRowActionsCellProps) => {
-	const actions = [] as ReactNode[];
+	const items: NonNullable<MenuProps["items"]> = [];
 	const pdfBlockReason = getContractPdfBlockReason(service, record.is_official);
 
 	if (perms.canCreate) {
 		const isSmsVendorRow = service === "sms/vendor";
-		actions.push(
-			<BasicButton
-				key="create"
-				type="link"
-				size="large"
-				title={t("contract.list.actions.createFromRow")}
-				icon={<PlusCircleOutlined />}
-				onClick={() => onNew({
-					serviceId: record.service_id,
-					companyId: isSmsVendorRow ? null : record.company_id,
-					companyType: companyType || null,
-					counterpartyType: isSmsVendorRow ? "gov_ops" : service === "sms/client" ? "partners" : null,
-				})}
-			/>,
-		);
+		items.push({
+			key: "create",
+			label: t("contract.list.actions.createFromRow"),
+			icon: <PlusCircleOutlined />,
+			onClick: () => onNew({
+				serviceId: record.service_id,
+				companyId: isSmsVendorRow ? null : record.company_id,
+				companyType: companyType || null,
+				counterpartyType: isSmsVendorRow ? "gov_ops" : service === "sms/client" ? "partners" : null,
+			}),
+		});
 	}
 
 	if (perms.canUpdate) {
-		actions.push(
-			<BasicButton
-				key="edit"
-				type="link"
-				size="large"
-				title={t("contract.list.actions.edit")}
-				icon={<TableActionEditIcon />}
-				onClick={() => onEdit(buildContractEditPath({ contractId: record.id, service, serviceId: record.service_id, companyType }))}
-			/>,
-		);
+		items.push({
+			key: "edit",
+			label: t("contract.list.actions.edit"),
+			icon: <TableActionEditIcon />,
+			onClick: () => onEdit(buildContractEditPath({ contractId: record.id, service, serviceId: record.service_id, companyType })),
+		});
 	}
 
 	if (perms.canView) {
-		actions.push(
-			<BasicButton
-				key="preview"
-				type="link"
-				size="large"
-				title={t("contract.list.actions.preview")}
-				icon={<TableActionEyeIcon />}
-				onClick={() => onPreview(`/contracts/${record.id}/preview?service=${encodeURIComponent(service)}&serviceId=${record.service_id}&companyType=${encodeURIComponent(companyType)}`)}
-			/>,
-		);
-
-		actions.push(
-			<BasicButton
-				key="additional-info"
-				type="link"
-				size="large"
-				title={t("contract.additionalInfo.panelTitle", "اطلاعات تکمیلی و تضمین‌ها")}
-				icon={<FileProtectOutlined />}
-				onClick={() => onAdditionalInfo(record)}
-			/>,
-		);
-
-		actions.push(
-			<BasicButton
-				key="pdf"
-				type="link"
-				size="large"
-				title={pdfBlockReason ? t(`contract.list.pdfDisabled.${pdfBlockReason}`) : t("contract.list.actions.downloadPdf")}
-				icon={<TableActionDownloadIcon />}
-				disabled={pdfBlockReason !== null}
-				loading={isDownloadingPdf}
-				onClick={() => onDownloadPdf(record)}
-			/>,
+		items.push(
+			{
+				key: "preview",
+				label: t("contract.list.actions.preview"),
+				icon: <TableActionEyeIcon />,
+				onClick: () => onPreview(`/contracts/${record.id}/preview?service=${encodeURIComponent(service)}&serviceId=${record.service_id}&companyType=${encodeURIComponent(companyType)}`),
+			},
+			{
+				key: "additional-info",
+				label: t("contract.additionalInfo.panelTitle", "اطلاعات تکمیلی و تضمین‌ها"),
+				icon: <FileProtectOutlined />,
+				onClick: () => onAdditionalInfo(record),
+			},
+			{
+				key: "pdf",
+				label: pdfBlockReason ? t(`contract.list.pdfDisabled.${pdfBlockReason}`) : t("contract.list.actions.downloadPdf"),
+				icon: <TableActionDownloadIcon />,
+				disabled: pdfBlockReason !== null || isDownloadingPdf,
+				onClick: () => onDownloadPdf(record),
+			},
 		);
 	}
 
 	if (perms.canSign) {
-		actions.push(
-			<BasicButton
-				key="print"
-				type="link"
-				size="large"
-				title={t("contract.list.actions.print")}
-				icon={<PrinterOutlined />}
-				onClick={() => onSignFlow(record)}
-			/>,
-		);
+		items.push({
+			key: "print",
+			label: t("contract.list.actions.print"),
+			icon: <PrinterOutlined />,
+			onClick: () => onSignFlow(record),
+		});
 	}
 
 	if (perms.canDelete) {
-		actions.push(
-			<Popconfirm
-				key="delete"
-				destroyOnHidden
-				title={() => (
-					<ContractDeleteConfirmTitle
-						title={t("common.confirmDelete")}
-						warnings={getContractDeleteWarnings(record)}
-					/>
-				)}
-				okText={t("common.confirm")}
-				cancelText={t("common.cancel")}
-				onConfirm={() => onDelete(record, action)}
-			>
-				<BasicButton type="link" size="large" title={t("contract.edit.delete")} icon={<TableActionTrashIcon />} />
-			</Popconfirm>,
-		);
+		if (items.length > 0) {
+			items.push({ type: "divider", key: "delete-divider" });
+		}
+		items.push({
+			key: "delete",
+			danger: true,
+			label: t("contract.edit.delete"),
+			icon: <TableActionTrashIcon />,
+			onClick: () => onDelete(record),
+		});
+	}
+
+	if (items.length === 0) {
+		return null;
 	}
 
 	return (
-		<div className="flex items-center justify-center flex-nowrap whitespace-nowrap gap-0.5">
-			{actions}
+		<div className="flex items-center justify-center">
+			<Dropdown menu={{ items }} trigger={["click"]} placement="bottomRight">
+				<BasicButton
+					type="text"
+					size="middle"
+					title={t("common.action")}
+					aria-label={t("common.action")}
+					loading={isDownloadingPdf}
+					icon={<MoreOutlined className="text-base" />}
+				/>
+			</Dropdown>
 		</div>
 	);
 }, (prev, next) => {

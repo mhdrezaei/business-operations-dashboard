@@ -7,7 +7,7 @@ import { isSmsVendorCompany, pickCompanyTypeToken } from "../../shared/utils";
 export const CONTRACT_LIST_SORT_ALIASES: Record<string, string> = { end_date: "end_date_exclusive" };
 
 export const CONTRACT_LIST_DEFAULT_PAGE_SIZE = 20;
-export const CONTRACT_LIST_PAGE_SIZE_OPTIONS = [20, 50, 100, 200];
+export const CONTRACT_LIST_PAGE_SIZE_OPTIONS = [20, 50];
 
 const APPROVAL_FILTERS = new Set<string>(["true", "false", "pending"]);
 const OFFICE_APPROVAL_FILTERS = new Set<string>(["waiting_business", "waiting", "approved"]);

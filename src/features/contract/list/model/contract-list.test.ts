@@ -119,7 +119,7 @@ describe("contract-list constants", () => {
 	it("exports expected sort aliases and paging defaults", () => {
 		expect(CONTRACT_LIST_SORT_ALIASES).toEqual({ end_date: "end_date_exclusive" });
 		expect(CONTRACT_LIST_DEFAULT_PAGE_SIZE).toBe(20);
-		expect(CONTRACT_LIST_PAGE_SIZE_OPTIONS).toEqual([20, 50, 100, 200]);
+		expect(CONTRACT_LIST_PAGE_SIZE_OPTIONS).toEqual([20, 50]);
 	});
 });
 
