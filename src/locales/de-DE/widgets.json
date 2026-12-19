@@ -72,6 +72,8 @@
 		"noContract": "Ohne Vertrag ({{count}} Unternehmen)",
 		"unmapped": "Im System nicht zugeordnet ({{count}})",
 		"editPerformance": "Leistung bearbeiten",
-		"createContract": "Vertrag erstellen"
+		"createContract": "Vertrag erstellen",
+		"showAll": "Alle anzeigen (+{{count}} weitere)",
+		"showLess": "Weniger anzeigen"
 	}
 }

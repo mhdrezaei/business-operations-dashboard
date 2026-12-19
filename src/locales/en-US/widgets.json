@@ -72,6 +72,8 @@
 		"noContract": "No contract ({{count}} companies)",
 		"unmapped": "Unmapped in the system ({{count}})",
 		"editPerformance": "Edit performance",
-		"createContract": "Create contract"
+		"createContract": "Create contract",
+		"showAll": "Show all (+{{count}} more)",
+		"showLess": "Show less"
 	}
 }

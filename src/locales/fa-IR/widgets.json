@@ -72,6 +72,8 @@
 		"noContract": "بدون قرارداد ({{count}} شرکت)",
 		"unmapped": "مپ نشده در سیستم ({{count}})",
 		"editPerformance": "ویرایش عملکرد",
-		"createContract": "ایجاد قرارداد"
+		"createContract": "ایجاد قرارداد",
+		"showAll": "نمایش همه (+{{count}} مورد دیگر)",
+		"showLess": "نمایش کمتر"
 	}
 }

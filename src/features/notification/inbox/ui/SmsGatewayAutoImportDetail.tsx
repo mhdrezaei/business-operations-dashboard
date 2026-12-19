@@ -1,5 +1,6 @@
 import type { NotificationItem } from "#src/api/notifications/types";
 import type { ContractCreateRouteState } from "#src/features/contract/shared/utils/contract-routes";
+import type { ReactNode } from "react";
 import type { NotificationEntry } from "../model/notification-targets";
 
 import { toPositiveInt } from "#src/api/notifications";
@@ -9,14 +10,17 @@ import { useUserStore } from "#src/store";
 import {
 	AlertOutlined,
 	CheckCircleOutlined,
+	DownOutlined,
 	EditOutlined,
 	ExportOutlined,
 	FileAddOutlined,
 	MessageOutlined,
 	SyncOutlined,
+	UpOutlined,
 } from "@ant-design/icons";
 import { Button, Tag, theme, Typography } from "antd";
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -25,8 +29,51 @@ import { readCompanyTypeCode } from "../model/notification-targets";
 
 type SmsImportSuffix = "sms" | "sms_commission" | "sms_unmapped";
 
+const MAX_VISIBLE_TAGS = 4;
+
 function readEntries(value: unknown): NotificationEntry[] {
 	return Array.isArray(value) ? value.filter((entry): entry is NotificationEntry => Boolean(entry) && typeof entry === "object") : [];
+}
+
+interface ExpandableTagListProps<T> {
+	items: T[]
+	accentColor: string
+	renderItem: (item: T, index: number) => ReactNode
+}
+
+/** Caps rendered tags at `MAX_VISIBLE_TAGS` and provides a toggle button to expand or collapse all items. */
+function ExpandableTagList<T>({ items, accentColor, renderItem }: ExpandableTagListProps<T>) {
+	const { t } = useTranslation();
+	const { token } = theme.useToken();
+	const [expanded, setExpanded] = useState(false);
+
+	const hasMore = items.length > MAX_VISIBLE_TAGS;
+	const visibleItems = hasMore && !expanded ? items.slice(0, MAX_VISIBLE_TAGS) : items;
+	const hiddenCount = items.length - MAX_VISIBLE_TAGS;
+
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			{visibleItems.map((item, index) => renderItem(item, index))}
+			{hasMore ? (
+				<Button
+					size="small"
+					type="dashed"
+					icon={expanded ? <UpOutlined /> : <DownOutlined />}
+					onClick={() => setExpanded(prev => !prev)}
+					className="!inline-flex !items-center !gap-1 !rounded-lg !px-2.5 !text-xs font-medium transition-colors"
+					style={{
+						color: accentColor,
+						borderColor: `color-mix(in srgb, ${accentColor} 45%, ${token.colorBorder})`,
+						backgroundColor: `color-mix(in srgb, ${accentColor} 8%, transparent)`,
+					}}
+				>
+					{expanded
+						? t("widgets.notificationSmsImport.showLess")
+						: t("widgets.notificationSmsImport.showAll", { count: hiddenCount })}
+				</Button>
+			) : null}
+		</div>
+	);
 }
 
 interface SectionProps {
@@ -72,8 +119,10 @@ function CompanySection({ title, entries, linkLabel, icon, actionIcon, badgeColo
 				</span>
 			</div>
 
-			<div className="flex flex-wrap gap-2">
-				{entries.map((entry, index) => {
+			<ExpandableTagList
+				items={entries}
+				accentColor={badgeColor}
+				renderItem={(entry, index) => {
 					const companyType = readCompanyTypeCode(entry.company_type);
 					const gatewayName = String(entry.gateway_customer_name ?? "").trim();
 					return (
@@ -117,8 +166,8 @@ function CompanySection({ title, entries, linkLabel, icon, actionIcon, badgeColo
 							</Button>
 						</motion.div>
 					);
-				})}
-			</div>
+				}}
+			/>
 		</div>
 	);
 }
@@ -220,8 +269,10 @@ export function SmsGatewayAutoImportDetail({ notification }: { notification: Not
 								{t("widgets.notificationSmsImport.unmapped", { count: unmapped.length })}
 							</Typography.Text>
 						</div>
-						<div className="flex flex-wrap gap-2">
-							{unmapped.map(name => (
+						<ExpandableTagList
+							items={unmapped}
+							accentColor={token.colorError}
+							renderItem={name => (
 								<motion.div key={name} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
 									<Button
 										size="small"
@@ -233,8 +284,8 @@ export function SmsGatewayAutoImportDetail({ notification }: { notification: Not
 										{name}
 									</Button>
 								</motion.div>
-							))}
-						</div>
+							)}
+						/>
 					</div>
 				) : null
 			) : (

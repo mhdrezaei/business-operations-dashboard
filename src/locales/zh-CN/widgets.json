@@ -72,6 +72,8 @@
 		"noContract": "无合同（{{count}} 家公司）",
 		"unmapped": "系统中未映射（{{count}}）",
 		"editPerformance": "编辑业绩",
-		"createContract": "创建合同"
+		"createContract": "创建合同",
+		"showAll": "显示全部（另有 {{count}} 项）",
+		"showLess": "收起"
 	}
 }
