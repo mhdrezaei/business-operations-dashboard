@@ -5,6 +5,7 @@ import { getAppNamespace } from "#src/utils/get-app-namespace";
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { SIDE_NAVIGATION } from "./constants";
 
 /**
  * تنظيمات پيش فرض
@@ -37,7 +38,7 @@ export const DEFAULT_PREFERENCES = {
 	transitionName: "fade-slide",
 
 	/* ================== Layout ================== */
-	navigationStyle: "side-navigation",
+	navigationStyle: SIDE_NAVIGATION,
 	headerBackgroundType: "default",
 	headerBackgroundColor: "#1677ff",
 	headerHeight: 56,
