@@ -2,6 +2,7 @@ import type { NotificationItem } from "#src/api/notifications/types";
 
 import { formatNotificationDate, NOTIFICATION_EVENT_CATEGORIES, resolveNotificationCategoryId } from "#src/features/notification/inbox/model/notification-events";
 import { notificationCategoryUnreadCountQuery, notificationInboxQuery, notificationUnreadCountQuery } from "#src/features/notification/queries/notifications.queries";
+import { useCardBorderColor } from "#src/shared/lib/use-card-border-color";
 import { BellOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Tag, Typography } from "antd";
@@ -13,6 +14,7 @@ import { HomeCard } from "./HomeCard";
 
 function RecentNotification({ item }: { item: NotificationItem }) {
 	const { t } = useTranslation();
+	const borderColor = useCardBorderColor();
 	const categoryId = resolveNotificationCategoryId(item);
 	const ruleCode = NOTIFICATION_EVENT_CATEGORIES.find(category => category.id === categoryId)?.ruleCode;
 	const categoryUnread = useQuery(notificationCategoryUnreadCountQuery(ruleCode)).data ?? 0;
@@ -20,11 +22,12 @@ function RecentNotification({ item }: { item: NotificationItem }) {
 	return (
 		<Link
 			to={`/notifications?category=${categoryId}`}
-			className="flex flex-col gap-2 p-4 rounded-lg bg-infoBg min-w-0 text-colorText"
+			className="home-inner-tile flex flex-col gap-2 p-4 rounded-xl border border-solid bg-infoBg min-w-0 text-colorText"
+			style={{ borderColor }}
 		>
 			<div className="flex items-center justify-between gap-2 text-sm text-colorTextSecondary">
 				<span>{formatNotificationDate(item.createdAt)}</span>
-				{categoryUnread > 0 && <Tag color="error" className="!me-0">{t("home.notifications.categoryUnread", { value: categoryUnread })}</Tag>}
+				{categoryUnread > 0 && <Tag color="error" className="!me-0 rounded-full">{t("home.notifications.categoryUnread", { value: categoryUnread })}</Tag>}
 			</div>
 			<strong className="line-clamp-2 text-sm font-bold">{item.title}</strong>
 			{!item.isRead && <Typography.Text type="warning" className="text-start text-sm">{t("widgets.notificationUnread")}</Typography.Text>}
@@ -45,13 +48,14 @@ export function HomeNotificationsCard() {
 		<HomeCard
 			tone="cyan"
 			icon={<BellOutlined />}
+			animationDelay={460}
 			title={(
 				<span className="flex items-center gap-2">
 					{t("home.notifications.title")}
 					{unreadCount > 0 && <Badge count={unreadCount} overflowCount={999} />}
 				</span>
 			)}
-			extra={<Link to="/notifications" className="shrink-0 text-sm">{t("home.notifications.viewAll")}</Link>}
+			extra={<Link to="/notifications" className="shrink-0 text-sm font-medium">{t("home.notifications.viewAll")}</Link>}
 		>
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 				{recent.map(item => <RecentNotification key={item.id} item={item} />)}

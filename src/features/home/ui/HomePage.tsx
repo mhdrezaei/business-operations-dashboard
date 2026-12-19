@@ -13,7 +13,7 @@ export function HomePage() {
 			<div className="flex flex-col gap-4">
 				<HomeKpiStrip />
 				<div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-					{HOME_CARDS.map(card => <HomeModuleCard key={card.key} card={card} />)}
+					{HOME_CARDS.map((card, index) => <HomeModuleCard key={card.key} card={card} index={index} />)}
 				</div>
 				<HomeNotificationsCard />
 				<HomeFinanceCard />

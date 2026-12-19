@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { formatRial } from "#src/features/dashboard/model/format";
 import { homeDashboardQuery } from "#src/features/dashboard/queries/dashboard.queries";
 import { useAccess } from "#src/hooks";
+import { useCardBorderColor } from "#src/shared/lib/use-card-border-color";
 import { FundOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "antd";
@@ -10,12 +11,16 @@ import { useTranslation } from "react-i18next";
 import { HomeCard } from "./HomeCard";
 
 function MoneyTile({ label, value, loading }: { label: ReactNode, value: unknown, loading: boolean }) {
+	const borderColor = useCardBorderColor();
 	return (
-		<div className="flex flex-col gap-1 p-4 rounded-lg bg-infoBg min-w-0">
+		<div
+			className="home-inner-tile flex flex-col gap-1.5 p-4 rounded-xl border border-solid bg-infoBg min-w-0"
+			style={{ borderColor }}
+		>
 			<span className="text-sm text-colorTextSecondary">{label}</span>
 			{loading
 				? <Skeleton.Input active size="small" className="!w-32 !min-w-0" />
-				: <strong className="text-lg font-bold text-colorText">{formatRial(value)}</strong>}
+				: <strong className="text-lg font-bold tabular-nums text-colorText">{formatRial(value)}</strong>}
 		</div>
 	);
 }
@@ -36,6 +41,7 @@ export function HomeFinanceCard() {
 		<HomeCard
 			tone="primary"
 			icon={<FundOutlined />}
+			animationDelay={540}
 			title={t("home.finance.title")}
 			description={t("home.finance.description")}
 		>
