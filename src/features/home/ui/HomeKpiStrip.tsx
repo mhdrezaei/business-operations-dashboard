@@ -1,9 +1,10 @@
 import type { DomainPermissionAction } from "#src/api/user/types";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { formatCount } from "#src/features/dashboard/model/format";
 import { homeDashboardQuery } from "#src/features/dashboard/queries/dashboard.queries";
 import { pendingSignFlowsQuery } from "#src/features/home/queries/home.queries";
 import { useAccess } from "#src/hooks";
+import { useCardBorderColor } from "#src/shared/lib/use-card-border-color";
 import {
 	AuditOutlined,
 	ClockCircleOutlined,
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useHomeTones } from "./home-tones";
+import "./home.css";
 
 interface KpiCardProps {
 	to: string
@@ -27,28 +29,45 @@ interface KpiCardProps {
 	hint: string
 	value: number | undefined
 	loading: boolean
+	index: number
 }
 
-function KpiCard({ to, domain, action = "view", icon, title, hint, value, loading }: KpiCardProps) {
+function KpiCard({ to, domain, action = "view", icon, title, hint, value, loading, index }: KpiCardProps) {
 	const { primary } = useHomeTones();
+	const borderColor = useCardBorderColor();
 	const { hasDomainPermission } = useAccess();
 	if (!hasDomainPermission(domain, action))
 		return null;
 	return (
 		<Link to={to} className="block min-w-0 text-colorText">
-			<Card hoverable className="h-full" classNames={{ body: "flex items-center gap-4" }}>
+			<Card
+				hoverable
+				className="home-surface-card home-enter h-full"
+				classNames={{ body: "flex items-center gap-4 p-5" }}
+				style={{
+					"--home-delay": `${index * 60}ms`,
+					"--home-border-base": borderColor,
+					"--home-card-hover-border": `color-mix(in srgb, ${primary.color} 40%, ${borderColor})`,
+					"--home-card-glow": `color-mix(in srgb, ${primary.color} 22%, transparent)`,
+				} as CSSProperties}
+			>
 				<span
-					className="grid place-items-center w-[50px] h-[50px] rounded-[10px] shrink-0 text-[26px]"
-					style={{ color: primary.color, background: primary.soft }}
+					className="home-icon-box grid place-items-center w-[50px] h-[50px] rounded-xl shrink-0 text-[24px]"
+					style={{
+						color: primary.color,
+						background: primary.soft,
+						border: `1px solid color-mix(in srgb, ${primary.color} 22%, transparent)`,
+						boxShadow: `0 6px 14px -6px color-mix(in srgb, ${primary.color} 35%, transparent)`,
+					}}
 				>
 					{icon}
 				</span>
 				<span className="flex flex-col gap-1 min-w-0">
-					<span className="text-sm text-colorTextSecondary">{title}</span>
+					<span className="text-xs sm:text-sm text-colorTextSecondary truncate">{title}</span>
 					{loading
 						? <Skeleton.Input active size="small" className="!w-16 !min-w-0" />
-						: <strong className="text-xl font-bold">{formatCount(value)}</strong>}
-					<span className="text-xs text-colorTextTertiary">{hint}</span>
+						: <strong className="text-xl sm:text-2xl font-bold tabular-nums leading-tight">{formatCount(value)}</strong>}
+					<span className="text-xs text-colorTextTertiary truncate">{hint}</span>
 				</span>
 			</Card>
 		</Link>
@@ -65,6 +84,7 @@ export function HomeKpiStrip() {
 	return (
 		<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 			<KpiCard
+				index={0}
 				to="/contracts/sign-flows"
 				domain="contracts"
 				icon={<AuditOutlined />}
@@ -74,6 +94,7 @@ export function HomeKpiStrip() {
 				loading={signFlowsQ.isPending}
 			/>
 			<KpiCard
+				index={1}
 				to="/performances/unregistered"
 				domain="performances"
 				icon={<FileUnknownOutlined />}
@@ -83,6 +104,7 @@ export function HomeKpiStrip() {
 				loading={dashboardQ.isPending}
 			/>
 			<KpiCard
+				index={2}
 				to="/contracts/list"
 				domain="contracts"
 				icon={<FileTextOutlined />}
@@ -92,6 +114,7 @@ export function HomeKpiStrip() {
 				loading={dashboardQ.isPending}
 			/>
 			<KpiCard
+				index={3}
 				to="/contracts/list"
 				domain="contracts"
 				icon={<ClockCircleOutlined />}

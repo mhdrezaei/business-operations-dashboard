@@ -66,7 +66,7 @@ function useCardBadges(key: HomeCardDef["key"]) {
 	return badges;
 }
 
-export function HomeModuleCard({ card }: { card: HomeCardDef }) {
+export function HomeModuleCard({ card, index = 0 }: { card: HomeCardDef, index?: number }) {
 	const { t } = useTranslation();
 	const { hasDomainPermission } = useAccess();
 	const tones = useHomeTones();
@@ -86,24 +86,25 @@ export function HomeModuleCard({ card }: { card: HomeCardDef }) {
 			icon={CARD_ICONS[card.key]}
 			title={t(`home.cards.${card.key}.title`)}
 			description={t(`home.cards.${card.key}.description`)}
+			animationDelay={180 + index * 70}
 			extra={badges.length > 0 && (
-				<div className="flex flex-col items-end gap-1 shrink-0">
-					{badges.map(label => <Tag key={label} className="m-0 text-xs">{label}</Tag>)}
+				<div className="flex flex-col items-end gap-1.5 shrink-0">
+					{badges.map(label => <Tag key={label} className="m-0 rounded-full px-2.5 text-xs">{label}</Tag>)}
 				</div>
 			)}
 		>
 			<div
-				className={`grid grid-cols-1 sm:grid-cols-2 gap-4${links.length === 1 ? " my-auto" : ""}`}
-				style={{ "--home-tone": tones[card.tone].color, "--home-tone-soft": tones[card.tone].soft, "--home-text": token.colorText, "--home-border": `color-mix(in srgb, ${tones[card.tone].color} 35%, ${borderColor})` } as CSSProperties}
+				className={`grid grid-cols-1 sm:grid-cols-2 gap-3.5${links.length === 1 ? " my-auto" : ""}`}
+				style={{ "--home-tone": tones[card.tone].color, "--home-tone-soft": tones[card.tone].soft, "--home-text": token.colorText, "--home-border": borderColor } as CSSProperties}
 			>
 				{links.map(link => (
 					<Link
 						key={link.path}
 						to={link.path}
-						className="flex items-center justify-center gap-2 min-h-11 md:min-h-8 px-4 rounded-xl border border-solid border-[var(--home-border)] text-sm text-[var(--home-tone)] hover:bg-[var(--home-tone-soft)] hover:text-[var(--home-text)] transition-colors sm:odd:last:col-span-2"
+						className="home-module-link flex items-center justify-center gap-2.5 min-h-11 md:min-h-10 px-4 rounded-xl border border-solid text-sm font-medium text-[var(--home-tone)] hover:text-[var(--home-text)] sm:odd:last:col-span-2"
 					>
-						{t(`home.links.${link.labelKey}`)}
-						{LINK_ICONS[link.icon]}
+						<span className="truncate">{t(`home.links.${link.labelKey}`)}</span>
+						<span className="home-module-link-icon flex items-center shrink-0 text-base">{LINK_ICONS[link.icon]}</span>
 					</Link>
 				))}
 			</div>
