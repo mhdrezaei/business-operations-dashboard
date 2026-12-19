@@ -13,7 +13,7 @@ import { useAccess } from "#src/hooks";
 import { isServerErrorHandled } from "#src/utils/request/error-response";
 import { ExclamationCircleOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Modal, theme } from "antd";
+import { Alert, App, Button, Modal, Tag, theme } from "antd";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,7 @@ import {
 	CONTRACT_LIST_DEFAULT_PAGE_SIZE,
 	CONTRACT_LIST_PAGE_SIZE_OPTIONS,
 	CONTRACT_LIST_SORT_ALIASES,
+	getContractDeleteWarnings,
 	resolveListServicePath,
 	toContractListQuery,
 	toFilterFormValues,
@@ -80,6 +81,8 @@ export default function ContractListPage() {
 	const [signFlowLoading, setSignFlowLoading] = useState(false);
 	const [signFlowData, setSignFlowData] = useState<any>(null);
 	const [additionalInfoRecord, setAdditionalInfoRecord] = useState<ContractListItemType | null>(null);
+	const [deleteTarget, setDeleteTarget] = useState<ContractListItemType | null>(null);
+	const [deleteLoading, setDeleteLoading] = useState(false);
 
 	const canCreateContracts = hasDomainPermission("contracts", "create");
 	const permittedViewServiceIdList = getPermittedServiceIds("contracts", "view");
@@ -461,6 +464,10 @@ export default function ContractListPage() {
 		setAdditionalInfoRecord(record);
 	}, []);
 
+	const handleRequestDelete = useCallback((record: ContractListItemType) => {
+		setDeleteTarget(record);
+	}, []);
+
 	const columns: ProColumns<ContractListItemType>[] = useMemo(() => {
 		return [
 			...baseColumns,
@@ -468,13 +475,12 @@ export default function ContractListPage() {
 				title: t("common.action"),
 				valueType: "option",
 				key: "option",
-				width: 180,
+				width: 80,
 				fixed: "right",
 				align: "center",
-				render: (_, record, __, action) => (
+				render: (_, record) => (
 					<ContractRowActionsCell
 						record={record}
-						action={action}
 						service={resolveServicePath(record)}
 						companyType={getRowCompanyType(record) ?? ""}
 						perms={getRowPermissions(record)}
@@ -485,7 +491,7 @@ export default function ContractListPage() {
 						onAdditionalInfo={handleOpenAdditionalInfo}
 						onDownloadPdf={handleDownloadPdf}
 						onSignFlow={handleSignFlowClick}
-						onDelete={handleDeleteRow}
+						onDelete={handleRequestDelete}
 						t={t}
 					/>
 				),
@@ -496,12 +502,12 @@ export default function ContractListPage() {
 		downloadingPdfId,
 		getRowCompanyType,
 		getRowPermissions,
-		handleDeleteRow,
 		handleDownloadPdf,
 		handleNavigateEdit,
 		handleNavigateNew,
 		handleNavigatePreview,
 		handleOpenAdditionalInfo,
+		handleRequestDelete,
 		handleSignFlowClick,
 		resolveServicePath,
 		t,
@@ -632,6 +638,81 @@ export default function ContractListPage() {
 					addendumOptions={guaranteeAddendumOptions}
 				/>
 			)}
+			<Modal
+				open={Boolean(deleteTarget)}
+				centered
+				width={440}
+				title={(
+					<div className="flex items-center gap-2.5 pe-6">
+						<span
+							className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base"
+							style={{
+								backgroundColor: token.colorErrorBg,
+								color: token.colorError,
+							}}
+						>
+							<ExclamationCircleOutlined />
+						</span>
+						<span className="text-base font-semibold">{t("common.confirmDelete")}</span>
+					</div>
+				)}
+				okText={t("common.confirm")}
+				cancelText={t("common.cancel")}
+				okButtonProps={{ danger: true, loading: deleteLoading }}
+				onCancel={() => {
+					if (!deleteLoading) {
+						setDeleteTarget(null);
+					}
+				}}
+				onOk={async () => {
+					if (!deleteTarget) {
+						return;
+					}
+					setDeleteLoading(true);
+					try {
+						await handleDeleteRow(deleteTarget, actionRef.current ?? undefined);
+						setDeleteTarget(null);
+					}
+					finally {
+						setDeleteLoading(false);
+					}
+				}}
+			>
+				{deleteTarget && (
+					<div className="pt-2 pb-1 flex flex-col gap-3">
+						{deleteTarget.contract_number && (
+							<div className="flex items-center gap-2 text-sm">
+								<span style={{ color: token.colorTextSecondary }}>
+									{t("contract.list.column.contractNumber")}
+									:
+								</span>
+								<Tag className="!m-0 font-mono" dir="ltr">
+									{deleteTarget.contract_number}
+								</Tag>
+							</div>
+						)}
+						{(() => {
+							const warnings = getContractDeleteWarnings(deleteTarget);
+							if (warnings.length === 0) {
+								return null;
+							}
+							return (
+								<Alert
+									type="warning"
+									showIcon
+									message={(
+										<div className="flex flex-col gap-1 text-xs leading-relaxed">
+											{warnings.map(warning => (
+												<span key={warning}>{t(`contract.list.deleteWarning.${warning}`)}</span>
+											))}
+										</div>
+									)}
+								/>
+							);
+						})()}
+					</div>
+				)}
+			</Modal>
 		</BasicContent>
 	);
 }

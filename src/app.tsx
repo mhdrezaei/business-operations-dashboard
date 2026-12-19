@@ -71,11 +71,15 @@ export default function App() {
 	 */
 	useEffect(() => {
 		let cancelled = false;
-		ensureLocaleLoaded(language).then(() => {
-			if (!cancelled) {
-				i18n.changeLanguage(language);
-			}
-		});
+		ensureLocaleLoaded(language)
+			.then(() => {
+				if (!cancelled) {
+					i18n.changeLanguage(language);
+				}
+			})
+			.catch((error) => {
+				console.error(`[i18n] Failed to load locale '${language}':`, error);
+			});
 		return () => {
 			cancelled = true;
 		};

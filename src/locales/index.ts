@@ -46,7 +46,10 @@ export function ensureLocaleLoaded(locale: LanguageType): Promise<void> {
 				ANT_DESIGN_LOCALE["en-US"] = antdLocale.default;
 				i18next.addResourceBundle("en-US", "translation", translation, true, true);
 			}
-		})();
+		})().catch((error) => {
+			delete localeLoadPromises[locale];
+			throw error;
+		});
 	}
 
 	return localeLoadPromises[locale]!;

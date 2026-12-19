@@ -244,9 +244,12 @@ describe("contractListPage", () => {
 			expect(screen.getByText("CTR-۲۰۲۶-۰۰۱")).toBeInTheDocument();
 		});
 
-		const editButtons = screen.getAllByTitle("ویرایش قرارداد");
-		expect(editButtons.length).toBeGreaterThan(0);
-		await user.click(editButtons[0]);
+		const actionButtons = screen.getAllByTitle("عملیات");
+		expect(actionButtons.length).toBeGreaterThan(0);
+		await user.click(actionButtons[0]);
+
+		const editItem = await screen.findByText("ویرایش قرارداد");
+		await user.click(editItem);
 
 		expect(mockNavigate).toHaveBeenCalledWith("/contracts/edit?contractId=10&service=openapi&serviceId=1&companyType=");
 	});
@@ -259,9 +262,12 @@ describe("contractListPage", () => {
 			expect(screen.getByText("CTR-۲۰۲۶-۰۰۱")).toBeInTheDocument();
 		});
 
-		const previewButtons = screen.getAllByTitle("پیش‌نمایش قرارداد");
-		expect(previewButtons.length).toBeGreaterThan(0);
-		await user.click(previewButtons[0]);
+		const actionButtons = screen.getAllByTitle("عملیات");
+		expect(actionButtons.length).toBeGreaterThan(0);
+		await user.click(actionButtons[0]);
+
+		const previewItem = await screen.findByText("پیش‌نمایش قرارداد");
+		await user.click(previewItem);
 
 		expect(mockNavigate).toHaveBeenCalledWith("/contracts/10/preview?service=openapi&serviceId=1&companyType=");
 	});
@@ -276,10 +282,13 @@ describe("contractListPage", () => {
 			expect(screen.getByText("CTR-۲۰۲۶-۰۰۱")).toBeInTheDocument();
 		});
 
-		const deleteButtons = screen.getAllByTitle("حذف قرارداد");
-		await user.click(deleteButtons[0]);
+		const actionButtons = screen.getAllByTitle("عملیات");
+		await user.click(actionButtons[0]);
 
-		// Popconfirm opens with confirmation message
+		const deleteItem = await screen.findByText("حذف قرارداد");
+		await user.click(deleteItem);
+
+		// Confirmation modal opens with confirmation message
 		await waitFor(() => {
 			expect(screen.getByText("آیا از حذف مطمئن هستید؟")).toBeInTheDocument();
 		});
