@@ -4,7 +4,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Spin, theme } from "antd";
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
-import { useTemplateStore } from "../../../../store/useTemplateStore";
+import { CONTRACT_NUMBER_PLACEHOLDER, useTemplateStore } from "../../../../store/useTemplateStore";
 import { getEditorExtensions } from "../core/editor-extensions";
 import { fontFaceCss } from "../core/font-faces";
 import {
@@ -163,7 +163,7 @@ const TemplateEditorCanvas = forwardRef<EditorCanvasRef, TemplateEditorCanvasPro
 		const defaultLogo = "/karashab-logo.png";
 		const logo = headerData?.logo_url || headerData?.logo_data_url || defaultLogo;
 		const showContractNo = headerData?.show_contract_number !== false;
-		const contractNumber = "[شماره قرارداد / الحاقیه]";
+		const contractNumber = headerData?.contract_number || CONTRACT_NUMBER_PLACEHOLDER;
 		const text = headerData?.extra_text || "";
 		const fontFamily = headerData?.header_font_family ? `'${headerData.header_font_family}', sans-serif` : "inherit";
 		const fontSize = headerData?.header_font_size ? `${headerData.header_font_size}px` : "13px";

@@ -4,6 +4,9 @@ import { getApiBaseUrl } from "#src/utils/runtime-config";
 import { create } from "zustand";
 import { TemplateCreateApi } from "../api/api";
 
+/** Shown in the header until a real contract/addendum number is known (template editor/preview). */
+export const CONTRACT_NUMBER_PLACEHOLDER = "[شماره قرارداد / الحاقیه]";
+
 export function mapTemplateHeader(header: any): HeaderData {
 	const h = header && typeof header === "object" ? header : {};
 	const out: HeaderData = {};
