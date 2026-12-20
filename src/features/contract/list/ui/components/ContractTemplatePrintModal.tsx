@@ -105,7 +105,11 @@ export const ContractTemplatePrintModal: React.FC<Props> = ({ open, onClose, onS
 				fetchTemplateTagValues(template.id, record.id, addendumGroupId),
 			]);
 
-			useTemplateStore.getState().setHeaderData(mapTemplateHeader(templateData?.header));
+			const contractNumber = tagValues.values.contract_number ?? record.contract_number;
+			useTemplateStore.getState().setHeaderData({
+				...mapTemplateHeader(templateData?.header),
+				...(contractNumber ? { contract_number: String(contractNumber) } : {}),
+			});
 
 			const templateHtml = templateData?.content_html || "";
 			const missingVars: string[] = [];

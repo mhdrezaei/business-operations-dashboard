@@ -1,0 +1,74 @@
+diff --git a/dist/html2canvas.esm.js b/dist/html2canvas.esm.js
+index dab56ad9b2319b51aea92c3f6cd8929ec8536e4a..ef29315d0d14b261fc01c171cca5adb5d4fd5633 100644
+--- a/dist/html2canvas.esm.js
++++ b/dist/html2canvas.esm.js
+@@ -112,6 +112,18 @@ var Bounds = /** @class */ (function () {
+             ? new Bounds(domRect.left + context.windowBounds.left, domRect.top + context.windowBounds.top, domRect.width, domRect.height)
+             : Bounds.EMPTY;
+     };
++    Bounds.fromSameLineRects = function (context, domRectList) {
++        // A word of mixed direction (e.g. Persian + digits) yields several rects on one line:
++        // draw it as one run instead of splitting it into unjoined letters.
++        var rects = Array.from(domRectList).filter(function (rect) { return rect.width !== 0; });
++        var first = rects[0];
++        if (!first || !rects.every(function (rect) { return Math.abs(rect.top - first.top) < first.height / 2; })) {
++            return null;
++        }
++        var left = Math.min.apply(null, rects.map(function (rect) { return rect.left; }));
++        var right = Math.max.apply(null, rects.map(function (rect) { return rect.right; }));
++        return new Bounds(left + context.windowBounds.left, first.top + context.windowBounds.top, right - left, first.height);
++    };
+     Bounds.EMPTY = new Bounds(0, 0, 0, 0);
+     return Bounds;
+ }());
+@@ -4381,7 +4393,11 @@ var parseTextBounds = function (context, value, styles, node) {
+         if (styles.textDecorationLine.length || text.trim().length > 0) {
+             if (FEATURES.SUPPORT_RANGE_BOUNDS) {
+                 var clientRects = createRange(node, offset, text.length).getClientRects();
+-                if (clientRects.length > 1) {
++                var sameLineBounds = clientRects.length > 1 ? Bounds.fromSameLineRects(context, clientRects) : null;
++                if (sameLineBounds) {
++                    textBounds.push(new TextBounds(text, sameLineBounds));
++                }
++                else if (clientRects.length > 1) {
+                     var subSegments = segmentGraphemes(text);
+                     var subOffset_1 = 0;
+                     subSegments.forEach(function (subSegment) {
+diff --git a/dist/html2canvas.js b/dist/html2canvas.js
+index 84cb30d701da7baf13f14107fb28b3ea42db49f6..9467f565150b3d07e48344fd6242ecd6e397bf86 100644
+--- a/dist/html2canvas.js
++++ b/dist/html2canvas.js
+@@ -118,7 +118,19 @@
+                 ? new Bounds(domRect.left + context.windowBounds.left, domRect.top + context.windowBounds.top, domRect.width, domRect.height)
+                 : Bounds.EMPTY;
+         };
+-        Bounds.EMPTY = new Bounds(0, 0, 0, 0);
++        Bounds.fromSameLineRects = function (context, domRectList) {
++        // A word of mixed direction (e.g. Persian + digits) yields several rects on one line:
++        // draw it as one run instead of splitting it into unjoined letters.
++        var rects = Array.from(domRectList).filter(function (rect) { return rect.width !== 0; });
++        var first = rects[0];
++        if (!first || !rects.every(function (rect) { return Math.abs(rect.top - first.top) < first.height / 2; })) {
++            return null;
++        }
++        var left = Math.min.apply(null, rects.map(function (rect) { return rect.left; }));
++        var right = Math.max.apply(null, rects.map(function (rect) { return rect.right; }));
++        return new Bounds(left + context.windowBounds.left, first.top + context.windowBounds.top, right - left, first.height);
++    };
++    Bounds.EMPTY = new Bounds(0, 0, 0, 0);
+         return Bounds;
+     }());
+     var parseBounds = function (context, node) {
+@@ -4387,7 +4399,11 @@
+             if (styles.textDecorationLine.length || text.trim().length > 0) {
+                 if (FEATURES.SUPPORT_RANGE_BOUNDS) {
+                     var clientRects = createRange(node, offset, text.length).getClientRects();
+-                    if (clientRects.length > 1) {
++                    var sameLineBounds = clientRects.length > 1 ? Bounds.fromSameLineRects(context, clientRects) : null;
++                if (sameLineBounds) {
++                    textBounds.push(new TextBounds(text, sameLineBounds));
++                }
++                else if (clientRects.length > 1) {
+                         var subSegments = segmentGraphemes(text);
+                         var subOffset_1 = 0;
+                         subSegments.forEach(function (subSegment) {
