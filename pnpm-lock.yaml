@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  html2canvas:
+    hash: 71a782a2b11b7755ab7b5d7d0adff9cd971f3510c64f5e704d42fe26e36ef6a3
+    path: patches/html2canvas.patch
+
 importers:
 
   .:
@@ -121,7 +126,7 @@ importers:
         version: 0.1.5
       html2canvas:
         specifier: ^1.4.1
-        version: 1.4.1
+        version: 1.4.1(patch_hash=71a782a2b11b7755ab7b5d7d0adff9cd971f3510c64f5e704d42fe26e36ef6a3)
       html2pdf.js:
         specifier: ^0.14.0
         version: 0.14.0
@@ -9133,7 +9138,7 @@ snapshots:
     dependencies:
       void-elements: 3.1.0
 
-  html2canvas@1.4.1:
+  html2canvas@1.4.1(patch_hash=71a782a2b11b7755ab7b5d7d0adff9cd971f3510c64f5e704d42fe26e36ef6a3):
     dependencies:
       css-line-break: 2.1.0
       text-segmentation: 1.0.3
@@ -9141,7 +9146,7 @@ snapshots:
   html2pdf.js@0.14.0:
     dependencies:
       dompurify: 3.4.16
-      html2canvas: 1.4.1
+      html2canvas: 1.4.1(patch_hash=71a782a2b11b7755ab7b5d7d0adff9cd971f3510c64f5e704d42fe26e36ef6a3)
       jspdf: 4.2.1
 
   htmlparser2@10.1.0:
@@ -9360,7 +9365,7 @@ snapshots:
       canvg: 3.0.11
       core-js: 3.50.0
       dompurify: 3.4.16
-      html2canvas: 1.4.1
+      html2canvas: 1.4.1(patch_hash=71a782a2b11b7755ab7b5d7d0adff9cd971f3510c64f5e704d42fe26e36ef6a3)
 
   jss-plugin-camel-case@10.10.0:
     dependencies:

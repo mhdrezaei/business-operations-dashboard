@@ -140,6 +140,11 @@
 		"vitest": "^3.0.9",
 		"vitest-canvas-mock": "^1.2.0"
 	},
+	"pnpm": {
+		"patchedDependencies": {
+			"html2canvas": "patches/html2canvas.patch"
+		}
+	},
 	"simple-git-hooks": {
 		"pre-commit": "npx lint-staged",
 		"commit-msg": "npx commitlint --edit"
