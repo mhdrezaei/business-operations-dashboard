@@ -454,6 +454,10 @@
 	margin-block-start: var(--ant-margin-sm);
 }
 
+.sales-agency-edit-fields__description {
+	margin-block-start: var(--ant-margin-sm);
+}
+
 @media (max-width: 768px) {
 	.sales-agency-edit-fields__metrics {
 		grid-template-columns: minmax(0, 1fr);

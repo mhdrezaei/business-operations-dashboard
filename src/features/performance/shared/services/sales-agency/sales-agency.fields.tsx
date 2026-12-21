@@ -1,5 +1,5 @@
 import { performanceContractsQuery } from "#src/features/performance/shared/queries/performance.queries";
-import { RHFProNumber, RHFSelect } from "#src/shared/ui/rhf-pro";
+import { RHFProNumber, RHFProTextArea, RHFSelect } from "#src/shared/ui/rhf-pro";
 import { SectionCard } from "#src/shared/ui/section-card";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
@@ -62,8 +62,34 @@ export function SalesAgencyPerformanceFields({ prefix = "serviceFields.", compan
 		);
 		return editLayout ? input : <SectionCard key={key} title={label} collapsible={false}>{input}</SectionCard>;
 	};
-	if (companyType === "OUTBOUND")
-		return editLayout ? <div className="sales-agency-edit-fields">{moneyField("total_sales", "فروش کل ماه (ریال)")}</div> : moneyField("total_sales", "فروش کل ماه (ریال)");
+	const descriptionField = () => {
+		const input = (
+			<RHFProTextArea
+				name={`${prefix}description`}
+				label={editLayout ? "توضیحات" : ""}
+				textAreaProps={{ rows: 3, placeholder: "توضیحات اختیاری این ماه..." }}
+				formItemProps={{ className: "mb-0" }}
+			/>
+		);
+		return editLayout
+			? <div className="sales-agency-edit-fields__description">{input}</div>
+			: <SectionCard title="توضیحات" collapsible={false}>{input}</SectionCard>;
+	};
+	if (companyType === "OUTBOUND") {
+		return editLayout
+			? (
+				<div className="sales-agency-edit-fields">
+					{moneyField("total_sales", "فروش کل ماه (ریال)")}
+					{descriptionField()}
+				</div>
+			)
+			: (
+				<div className="space-y-4">
+					{moneyField("total_sales", "فروش کل ماه (ریال)")}
+					{descriptionField()}
+				</div>
+			);
+	}
 	if (companyType !== "SALES_REP_MANAGEMENT")
 		return <Alert type="info" message="ابتدا نوع همکاری (عاملیت فروش) را انتخاب کنید." />;
 	return (
@@ -98,6 +124,7 @@ export function SalesAgencyPerformanceFields({ prefix = "serviceFields.", compan
 						))}
 					</SectionCard>
 				)}
+			{descriptionField()}
 		</div>
 	);
 }

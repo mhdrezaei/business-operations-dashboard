@@ -613,6 +613,7 @@
 		"creditTotalRial": "اعتبار کل ماهیانه (ریال)",
 		"totalIncomeRial": "درآمد کل (ریال)",
 		"costs": "هزینه‌ها",
+		"description": "توضیحات",
 		"smsCommissionEditTitle": "ویرایش عملکرد پیامک عاملیت",
 		"billInquiryIncome": "درآمد استعلام قبض این ماه",
 		"billInquiryExpense": "هزینه استعلام قبض این ماه",

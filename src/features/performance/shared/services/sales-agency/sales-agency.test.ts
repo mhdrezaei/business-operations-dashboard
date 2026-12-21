@@ -53,9 +53,12 @@ describe("sales agency performance", () => {
 		expect(outbound.safeParse({ total_sales: "" }).success).toBe(false);
 		expect(outbound.safeParse({ total_sales: -1 }).success).toBe(false);
 		expect(outbound.safeParse({ total_sales: 0 }).success).toBe(true);
+		expect(outbound.safeParse({ total_sales: 0, description: "توضیح تست" }).success).toBe(true);
+		expect(outbound.safeParse({ total_sales: 0, description: null }).success).toBe(true);
 		const representatives = salesAgencyFieldsSchema("SALES_REP_MANAGEMENT");
 		expect(representatives.safeParse({ credit_total: 0, income: 0, cost_items: [] }).success).toBe(false);
 		expect(representatives.safeParse({ credit_total: 0, income: 0, cost_items: [{ cost_title: "هزینه", amount: 0 }] }).success).toBe(true);
+		expect(representatives.safeParse({ credit_total: 0, income: 0, cost_items: [{ cost_title: "هزینه", amount: 0 }], description: "توضیح نمایندگان" }).success).toBe(true);
 	});
 
 	it.each([
@@ -64,5 +67,13 @@ describe("sales agency performance", () => {
 	] as const)("submits %s to its own endpoint with only its fields", async (companyType, service, fields) => {
 		await submitPerformance({ serviceCode: "sales_agency", serviceId: 8, companyId: 10, companyType, year: 1405, month: 2, contractId: 1, contractModel: null, salesAgentId: null, serviceFields: { ...fields, unrelated: 999 } });
 		expect(upsertPerformance).toHaveBeenLastCalledWith(expect.objectContaining({ service, payload: { company: 10, service: 8, sh_year: 1405, sh_month: 2, company_type: companyType, ...fields } }));
+	});
+
+	it.each([
+		["OUTBOUND", "sales-agency/outbound", { total_sales: 120 }],
+		["SALES_REP_MANAGEMENT", "sales-agency/rep-management", { credit_total: 100, income: 50, cost_items: [{ cost_title: "هزینه", amount: 20 }] }],
+	] as const)("submits optional description for %s when provided", async (companyType, service, fields) => {
+		await submitPerformance({ serviceCode: "sales_agency", serviceId: 8, companyId: 10, companyType, year: 1405, month: 2, contractId: 1, contractModel: null, salesAgentId: null, serviceFields: { ...fields, description: "توضیح ماه جاری" } });
+		expect(upsertPerformance).toHaveBeenLastCalledWith(expect.objectContaining({ service, payload: { company: 10, service: 8, sh_year: 1405, sh_month: 2, company_type: companyType, ...fields, description: "توضیح ماه جاری" } }));
 	});
 });

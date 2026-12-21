@@ -107,11 +107,13 @@ function buildManualOperations(values: PerformanceFormValues): PerformanceOperat
 
 	if (code === "sales_agency") {
 		const companyType = String(values.companyType ?? "").toUpperCase();
+		const rawDescription = typeof fields.description === "string" ? fields.description.trim() : "";
+		const descriptionPayload = rawDescription ? { description: rawDescription } : {};
 		if (companyType === "OUTBOUND") {
-			return [{ payload: { ...buildBasePayload(values), company_type: companyType, total_sales: fields.total_sales } }];
+			return [{ payload: { ...buildBasePayload(values), company_type: companyType, total_sales: fields.total_sales, ...descriptionPayload } }];
 		}
 		if (companyType === "SALES_REP_MANAGEMENT") {
-			return [{ payload: { ...buildBasePayload(values), company_type: companyType, credit_total: fields.credit_total, income: fields.income, cost_items: fields.cost_items } }];
+			return [{ payload: { ...buildBasePayload(values), company_type: companyType, credit_total: fields.credit_total, income: fields.income, cost_items: fields.cost_items, ...descriptionPayload } }];
 		}
 	}
 
