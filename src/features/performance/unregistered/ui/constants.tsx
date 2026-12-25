@@ -15,7 +15,7 @@ export interface GetPerformanceColumnsArgs {
 	selectedServiceCodes: string[]
 	permittedCompanyTypeOptions: CompanyTypeOption[]
 	setSelectedServices: (serviceIds: number[]) => void
-	setSelectedCompanyType: (companyType: string | undefined) => void
+	setSelectedCompanyTypes: (companyTypes: string[]) => void
 	serviceOptions: Array<{ label: string, value: number, code: string }>
 	companyOptions: Array<{ label: string, value: number }>
 	isCompanyDisabled: boolean
@@ -43,7 +43,7 @@ export function getPerformanceColumns({
 	selectedServiceCodes,
 	permittedCompanyTypeOptions,
 	setSelectedServices,
-	setSelectedCompanyType,
+	setSelectedCompanyTypes,
 	serviceOptions,
 	companyOptions,
 	isCompanyDisabled,
@@ -111,6 +111,34 @@ export function getPerformanceColumns({
 			},
 		},
 		{
+			title: t("performance.columns.companyType"),
+			dataIndex: "company_type",
+			key: "company_type_filter",
+			hideInTable: true,
+			hideInSearch: !hasCompanyTypeFilter,
+			valueType: "select",
+			valueEnum: permittedCompanyTypeOptions.reduce((acc, option) => {
+				acc[option.key] = option.value;
+				return acc;
+			}, {} as Record<string, string>),
+			fieldProps: {
+				mode: "multiple",
+				maxTagCount: "responsive",
+				allowClear: true,
+				options: permittedCompanyTypeOptions.map(option => ({
+					label: option.value,
+					value: option.key,
+				})),
+				onChange: (value: Array<string | number> | null | undefined) => {
+					setSelectedCompanyTypes(
+						(value ?? [])
+							.map(item => String(item ?? "").trim())
+							.filter(Boolean),
+					);
+				},
+			},
+		},
+		{
 			title: t("performance.columns.company"),
 			dataIndex: "company_name",
 			search: false,
@@ -151,21 +179,6 @@ export function getPerformanceColumns({
 					? getCompanyTypeDisplay(row.company_type, companyTypeLabelByKey)
 					: "-"
 			),
-		},
-		{
-			title: t("performance.columns.companyType"),
-			dataIndex: "company_type",
-			key: "company_type_filter",
-			hideInTable: true,
-			hideInSearch: !hasCompanyTypeFilter,
-			valueType: "select",
-			valueEnum: permittedCompanyTypeOptions.reduce((acc, option) => {
-				acc[option.key] = option.value;
-				return acc;
-			}, {} as Record<string, string>),
-			fieldProps: {
-				onChange: (value: string | undefined) => setSelectedCompanyType(value),
-			},
 		},
 		{
 			title: t("performance.columns.contractType"),

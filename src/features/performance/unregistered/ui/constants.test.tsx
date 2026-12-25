@@ -17,7 +17,7 @@ describe("unregistered getPerformanceColumns", () => {
 				{ key: "COLLOCATION", value: "هم مکانی" },
 			],
 			setSelectedServices: vi.fn(),
-			setSelectedCompanyType: vi.fn(),
+			setSelectedCompanyTypes: vi.fn(),
 			serviceOptions: [
 				{ label: "پیامک", value: 1, code: "sms" },
 				{ label: "ترافیک", value: 2, code: "traffic" },
@@ -133,13 +133,23 @@ describe("unregistered getPerformanceColumns", () => {
 			expect((companyIdsCol?.fieldProps as any)?.placeholder).toBe("لطفاً ابتدا سرویس را انتخاب کنید");
 		});
 
-		it("handles company_type_filter onChange", () => {
+		it("places company_type_filter before company_ids and configures it as multi-select", () => {
 			const columns = getPerformanceColumns(defaultArgs);
-			const companyTypeFilter = columns.find(c => c.key === "company_type_filter");
+			const companyTypeFilterIndex = columns.findIndex(c => c.key === "company_type_filter");
+			const companyIdsIndex = columns.findIndex(c => c.dataIndex === "company_ids");
+			const companyTypeFilter = columns[companyTypeFilterIndex];
 			const onChange = (companyTypeFilter?.fieldProps as any)?.onChange;
 
-			onChange("CP");
-			expect(defaultArgs.setSelectedCompanyType).toHaveBeenCalledWith("CP");
+			expect(companyTypeFilterIndex).toBeGreaterThan(-1);
+			expect(companyIdsIndex).toBeGreaterThan(-1);
+			expect(companyTypeFilterIndex).toBeLessThan(companyIdsIndex);
+			expect((companyTypeFilter?.fieldProps as any)?.mode).toBe("multiple");
+
+			onChange(["CP", "AGGREGATOR", ""]);
+			expect(defaultArgs.setSelectedCompanyTypes).toHaveBeenCalledWith(["CP", "AGGREGATOR"]);
+
+			onChange(null);
+			expect(defaultArgs.setSelectedCompanyTypes).toHaveBeenCalledWith([]);
 		});
 	});
 
