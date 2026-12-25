@@ -104,8 +104,8 @@ const SERVICE_DETAIL_KEYS: Record<PerformanceServicePath, string[]> = {
 	"sms-commission": [],
 	"traffic": ["company_type", "is_official"],
 	"commercial": ["customer_name", "customer_nic", "province_code", "service_type", "value", "income", "expense", "profit"],
-	"sales-agency/outbound": ["company_type", "total_sales", "income", "expense", "profit"],
-	"sales-agency/rep-management": ["company_type", "credit_total", "income", "total_cost", "profit"],
+	"sales-agency/outbound": ["company_type", "total_sales", "income", "expense", "profit", "description"],
+	"sales-agency/rep-management": ["company_type", "credit_total", "income", "total_cost", "profit", "description"],
 };
 
 const HIDDEN_DETAIL_KEYS = new Set([
@@ -240,6 +240,9 @@ function formatDetailValue(
 			.map((item: any) => `${item?.operator ?? "-"}-${item?.language ?? "-"}: ${formatNumberLike(item?.value)}`)
 			.join(" | ");
 	}
+
+	if (key === "description")
+		return String(value);
 
 	return formatNumberLike(value);
 }
@@ -793,8 +796,11 @@ export function PerformanceDetailModal({
 			return {
 				title: t("performance.detail.salesAgencyEditTitle"),
 				readonlyKeys: ["company_type"],
-				editableFields: [{ key: "total_sales", label: t("performance.detail.totalSalesRial"), type: "number", required: true }],
-				payloadKeys: ["company_type", "total_sales"],
+				editableFields: [
+					{ key: "total_sales", label: t("performance.detail.totalSalesRial"), type: "number", required: true },
+					{ key: "description", label: t("performance.detail.description"), type: "text", required: false },
+				],
+				payloadKeys: ["company_type", "total_sales", "description"],
 			};
 		}
 
@@ -806,8 +812,9 @@ export function PerformanceDetailModal({
 					{ key: "credit_total", label: t("performance.detail.creditTotalRial"), type: "number", required: true },
 					{ key: "income", label: t("performance.detail.totalIncomeRial"), type: "number", required: true },
 					{ key: "cost_items", label: t("performance.detail.costs"), type: "text", required: true },
+					{ key: "description", label: t("performance.detail.description"), type: "text", required: false },
 				],
-				payloadKeys: ["company_type", "credit_total", "income", "cost_items"],
+				payloadKeys: ["company_type", "credit_total", "income", "cost_items", "description"],
 			};
 		}
 
@@ -918,6 +925,7 @@ export function PerformanceDetailModal({
 		customer_nic: t("performance.columns.customerNationalId"),
 		province_code: t("performance.columns.provinceCode"),
 		service_type: t("performance.columns.commercialServiceType"),
+		description: t("performance.detail.description"),
 		items: t("performance.modal.labels.smsItems"),
 	}), [t, service]);
 	const operationTypeLabels = useMemo<Record<string, string>>(() => ({
@@ -1198,14 +1206,15 @@ export function PerformanceDetailModal({
 		if (service === "sms" || service === "sms-commission" || service === "openapi" || service === "psp" || service === "shahkar")
 			return [];
 
+		const isSalesAgencyService = service === "sales-agency/outbound" || service === "sales-agency/rep-management";
 		const skipKeys = new Set([
 			"service_name",
 			"company_name",
 			"sh_year",
 			"sh_month",
 			// The monthly sales figure is editable below but also belongs in the breakdown next to income/expense.
-			...config.editableFields.map(field => field.key).filter(key => !(service === "sales-agency/outbound" && key === "total_sales")),
-			...config.payloadKeys.filter(key => !(service === "sales-agency/outbound" && key === "total_sales")),
+			...config.editableFields.map(field => field.key).filter(key => !(service === "sales-agency/outbound" && key === "total_sales") && !(isSalesAgencyService && key === "description")),
+			...config.payloadKeys.filter(key => !(service === "sales-agency/outbound" && key === "total_sales") && !(isSalesAgencyService && key === "description")),
 			...(service === "traffic" ? ["value", "value_receive", "income", "expense", "profit", "location", "traffic_locations"] : []),
 		]);
 		const seenKeys = new Set<string>();
@@ -1710,6 +1719,8 @@ export function PerformanceDetailModal({
 			});
 		});
 		visibleEditableFields.forEach((field) => {
+			if (field.type !== "number")
+				return;
 			const numeric = toNullableNumber(values[field.key]);
 			if (numeric == null || numeric >= 0)
 				return;
@@ -1740,6 +1751,11 @@ export function PerformanceDetailModal({
 			sh_month: month,
 		};
 		config.payloadKeys.forEach((key) => {
+			if (key === "description") {
+				const text = typeof values[key] === "string" ? values[key].trim() : "";
+				payload[key] = text || null;
+				return;
+			}
 			payload[key] = toPayloadValue(values[key]);
 		});
 		// An omitted count keeps the stored value on the backend; an explicit null would wipe it.

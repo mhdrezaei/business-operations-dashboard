@@ -7,9 +7,11 @@ const amount = z.preprocess(
 		.min(0, i18next.t("performance.validation.salesAgency.amountNegative")),
 );
 
+const description = z.string().nullable().optional();
+
 export function salesAgencyFieldsSchema(companyType: unknown) {
 	return companyType === "OUTBOUND"
-		? z.object({ total_sales: amount })
+		? z.object({ total_sales: amount, description })
 		: z.object({
 			credit_total: amount,
 			income: amount,
@@ -17,5 +19,6 @@ export function salesAgencyFieldsSchema(companyType: unknown) {
 				cost_title: z.string().trim().min(1, i18next.t("performance.validation.salesAgency.costTitleRequired")),
 				amount,
 			})).min(1, i18next.t("performance.validation.salesAgency.costItemsRequired")),
+			description,
 		});
 }

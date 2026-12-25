@@ -613,6 +613,7 @@
 		"creditTotalRial": "Total monthly credit (IRR)",
 		"totalIncomeRial": "Total income (IRR)",
 		"costs": "Costs",
+		"description": "Description",
 		"smsCommissionEditTitle": "Edit SMS agency performance",
 		"billInquiryIncome": "Bill inquiry income this month",
 		"billInquiryExpense": "Bill inquiry expense this month",

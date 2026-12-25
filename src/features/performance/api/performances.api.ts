@@ -48,6 +48,7 @@ export interface PerformanceListItem {
 	income?: string | number | null
 	expense?: string | number | null
 	profit?: string | number | null
+	description?: string | null
 	[key: string]: unknown
 }
 
