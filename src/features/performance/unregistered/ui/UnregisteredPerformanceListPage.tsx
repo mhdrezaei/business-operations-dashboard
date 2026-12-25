@@ -51,6 +51,7 @@ export default function UnregisteredPerformanceList() {
 	const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([]);
 	const [selectedCompanyType, setSelectedCompanyType] = useState<string | undefined>();
 	const [hasCollocationRows, setHasCollocationRows] = useState(false);
+	const [totalCount, setTotalCount] = useState<number | null>(null);
 
 	const permittedViewServiceIdsList = getPermittedServiceIds("performances", "view");
 
@@ -274,6 +275,7 @@ export default function UnregisteredPerformanceList() {
 					const effectiveServiceIds = serviceIds.length > 0 ? serviceIds : selectedServiceIds;
 
 					if (effectiveServiceIds.length === 0 || !canRequestReport) {
+						setTotalCount(null);
 						return {
 							data: [],
 							total: 0,
@@ -291,6 +293,7 @@ export default function UnregisteredPerformanceList() {
 						ordering: sortToOrdering(sort),
 					});
 					setHasCollocationRows(responseData.results.some(row => pickCompanyTypeToken(row.company_type) === "COLLOCATION"));
+					setTotalCount(responseData.count ?? 0);
 					return {
 						data: responseData.results,
 						total: responseData.count,
@@ -298,6 +301,7 @@ export default function UnregisteredPerformanceList() {
 					};
 				}}
 				headerTitle={t("performance.titles.performanceList")}
+				tableTitle={totalCount === null ? t("performance.titles.performanceList") : `${t("performance.titles.performanceList")} (${totalCount})`}
 				toolBarRender={() => {
 					if (!canCreatePerformance) {
 						return [];

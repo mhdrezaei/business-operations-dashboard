@@ -71,7 +71,7 @@ vi.mock("#src/components", () => ({
 			{children}
 		</button>
 	),
-	BasicTable: ({ columns, toolBarRender, headerTitle, request }: any) => {
+	BasicTable: ({ columns, toolBarRender, headerTitle, tableTitle, request }: any) => {
 		tableState.columns = columns;
 		tableState.lastRequest = request;
 		const toolBarItems = toolBarRender ? toolBarRender() : [];
@@ -79,6 +79,7 @@ vi.mock("#src/components", () => ({
 		return (
 			<div data-testid="basic-table">
 				<div data-testid="header-title">{headerTitle}</div>
+				<div data-testid="table-title">{tableTitle}</div>
 				<div data-testid="toolbar-items">{toolBarItems}</div>
 				<table>
 					<thead>
@@ -295,6 +296,7 @@ describe("unregisteredPerformanceListPage", () => {
 			);
 			expect(result.data).toHaveLength(2);
 			expect(result.total).toBe(2);
+			expect(screen.getByTestId("table-title").textContent).toContain("(2)");
 		});
 	});
 
