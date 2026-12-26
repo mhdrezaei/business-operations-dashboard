@@ -3,14 +3,14 @@ import type { ActionType, ProColumns, ProCoreActionType, ProFormInstance } from 
 import type { ContractServicePath } from "../../api/contracts.api";
 import type { ContractCreateRouteState } from "../../shared/utils/contract-routes";
 import type { ContractListFormParams } from "../model/contract-list";
-import type { ContractListItemType } from "../model/contracts.list.types";
+import type { ContractListItemType, ContractPeriodStatus } from "../model/contracts.list.types";
 import { BasicContent, BasicTable } from "#src/components";
 import { sortToOrdering } from "#src/components/basic-table/sort";
 
 import { ContractAdditionalInfoModal } from "#src/features/contract/additional-info";
 import { companiesByServiceQuery, servicesQuery } from "#src/features/contract/shared/queries/contract.queries";
 import { useAccess } from "#src/hooks";
-import { isServerErrorHandled } from "#src/utils/request/error-response";
+import { getRequestErrorMessage, isServerErrorHandled } from "#src/utils/request/error-response";
 import { ExclamationCircleOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, App, Button, Modal, Tag, theme } from "antd";
@@ -73,6 +73,7 @@ export default function ContractListPage() {
 	const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
 	const [selectedTrafficCompanyType, setSelectedTrafficCompanyType] = useState<string | null>(null);
 	const [selectedSmsParty, setSelectedSmsParty] = useState<"vendor" | "client" | null>(null);
+	const [selectedPeriodStatus, setSelectedPeriodStatus] = useState<ContractPeriodStatus | null>(null);
 	const [downloadingPdfId, setDownloadingPdfId] = useState<number | null>(null);
 	const [printModalOpen, setPrintModalOpen] = useState(false);
 	const [printRecord, setPrintRecord] = useState<ContractListItemType | null>(null);
@@ -429,6 +430,13 @@ export default function ContractListPage() {
 				companyOptions,
 				isCompanyDisabled,
 				companyPlaceholder,
+				selectedPeriodStatus,
+				onPeriodStatusChange: (v) => {
+					setSelectedPeriodStatus(v);
+					if (v !== "ended") {
+						formRef.current?.setFieldsValue({ ended_from: undefined });
+					}
+				},
 				onServiceFilterChange: clearDependentFilters,
 			}),
 		[
@@ -445,6 +453,7 @@ export default function ContractListPage() {
 			companyOptions,
 			isCompanyDisabled,
 			companyPlaceholder,
+			selectedPeriodStatus,
 		],
 	);
 
@@ -552,25 +561,39 @@ export default function ContractListPage() {
 				actionRef={actionRef}
 				formRef={formRef}
 				search={searchConfig}
+				dateFormatter={false}
 
 				onReset={() => {
 					formRef.current?.resetFields();
 					setSelectedServiceId(null);
 					setSelectedTrafficCompanyType(null);
+					setSelectedPeriodStatus(null);
 					clearDependentFilters();
 					actionRef.current?.reload?.();
 				}}
 
 				request={async (params, sort) => {
-					const responseData = await fetchContractsList(
-						toContractListQuery(params as ContractListFormParams, sortToOrdering(sort, CONTRACT_LIST_SORT_ALIASES)),
-					);
+					try {
+						const responseData = await fetchContractsList(
+							toContractListQuery(params as ContractListFormParams, sortToOrdering(sort, CONTRACT_LIST_SORT_ALIASES)),
+						);
 
-					return {
-						...responseData,
-						data: responseData.results,
-						total: responseData.count,
-					};
+						return {
+							...responseData,
+							data: responseData.results,
+							total: responseData.count,
+						};
+					}
+					catch (error) {
+						if (!isServerErrorHandled(error)) {
+							window.$message?.error(await getRequestErrorMessage(error, t("contract.list.message.loadFailed")));
+						}
+						return {
+							data: [],
+							success: false,
+							total: 0,
+						};
+					}
 				}}
 				pagination={paginationConfig}
 				columnsState={columnsStateConfig}

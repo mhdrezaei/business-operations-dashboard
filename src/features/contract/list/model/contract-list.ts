@@ -1,5 +1,5 @@
 import type { ContractServicePath } from "../../api/contracts.api";
-import type { ContractApprovalFilter, ContractListItemType, ContractListUser, ContractOfficeApproval, ContractsListQuery } from "./contracts.list.types";
+import type { ContractApprovalFilter, ContractListItemType, ContractListUser, ContractOfficeApproval, ContractPeriodStatus, ContractsListQuery } from "./contracts.list.types";
 import { resolveContractServicePath } from "../../shared/model/contract-service-path";
 import { isSmsVendorCompany, pickCompanyTypeToken } from "../../shared/utils";
 
@@ -11,6 +11,7 @@ export const CONTRACT_LIST_PAGE_SIZE_OPTIONS = [20, 50];
 
 const APPROVAL_FILTERS = new Set<string>(["true", "false", "pending"]);
 const OFFICE_APPROVAL_FILTERS = new Set<string>(["waiting_business", "waiting", "approved"]);
+const PERIOD_STATUS_FILTERS = new Set<string>(["ended", "active", "upcoming"]);
 
 /** Values of the search form (`current`/`pageSize` come from ProTable). Select values arrive as strings. */
 export interface ContractListFormParams {
@@ -25,6 +26,8 @@ export interface ContractListFormParams {
 	is_business_approved?: string
 	office_approval?: string
 	real_signed?: string | boolean
+	period_status?: string
+	ended_from?: unknown
 }
 
 function toBoolean(value: unknown) {
@@ -41,6 +44,33 @@ function toOfficeApproval(value: unknown) {
 	return typeof value === "string" && OFFICE_APPROVAL_FILTERS.has(value) ? value as ContractOfficeApproval : undefined;
 }
 
+function toPeriodStatus(value: unknown) {
+	return typeof value === "string" && PERIOD_STATUS_FILTERS.has(value) ? value as ContractPeriodStatus : undefined;
+}
+
+interface JalaliDayjsLike {
+	year: () => number
+	month: () => number
+	isValid?: () => boolean
+}
+
+function toEndedFromJalaliParts(value: unknown): { jy: number, jm: number } | undefined {
+	if (!value || typeof value !== "object")
+		return undefined;
+	const candidate = value as Partial<JalaliDayjsLike>;
+	if (typeof candidate.year !== "function" || typeof candidate.month !== "function")
+		return undefined;
+	if (typeof candidate.isValid === "function" && !candidate.isValid())
+		return undefined;
+
+	const jy = candidate.year();
+	const jm = candidate.month() + 1;
+	if (!Number.isInteger(jy) || jy <= 0 || !Number.isInteger(jm) || jm < 1 || jm > 12)
+		return undefined;
+
+	return { jy, jm };
+}
+
 /** null is never "approved": only an explicit `is_signed === true` counts. */
 export function getOfficeApproval(row: Pick<ContractListItemType, "is_signed" | "is_business_approved">): ContractOfficeApproval {
 	if (row.is_signed === true)
@@ -49,6 +79,9 @@ export function getOfficeApproval(row: Pick<ContractListItemType, "is_signed" | 
 }
 
 export function toContractListQuery(params: ContractListFormParams, ordering?: string): ContractsListQuery {
+	const period_status = toPeriodStatus(params.period_status);
+	const endedFrom = period_status === "ended" ? toEndedFromJalaliParts(params.ended_from) : undefined;
+
 	return {
 		page: params.current ?? 1,
 		page_size: params.pageSize ?? CONTRACT_LIST_DEFAULT_PAGE_SIZE,
@@ -61,6 +94,9 @@ export function toContractListQuery(params: ContractListFormParams, ordering?: s
 		is_business_approved: toApprovalFilter(params.is_business_approved),
 		office_approval: toOfficeApproval(params.office_approval),
 		real_signed: toBoolean(params.real_signed),
+		period_status,
+		ended_from_jy: endedFrom?.jy,
+		ended_from_jm: endedFrom?.jm,
 		ordering,
 	};
 }

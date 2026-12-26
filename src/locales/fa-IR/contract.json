@@ -490,7 +490,13 @@
 			"smsVendor": "اپراتورها و دولت",
 			"smsClient": "شرکای تجاری",
 			"selectService": "نوع سرویس را انتخاب کنید",
-			"selectCompanyType": "نوع شرکت را انتخاب کنید"
+			"selectCompanyType": "نوع شرکت را انتخاب کنید",
+			"periodStatus": "وضعیت قرارداد",
+			"periodEnded": "پایان یافته",
+			"periodActive": "هنوز قرارداد دارد",
+			"periodUpcoming": "هنوز شروع نشده",
+			"endedFrom": "پایان از (ماه/سال)",
+			"endedFromPlaceholder": "انتخاب ماه و سال"
 		},
 		"pdfDisabled": {
 			"psp": "دانلود فایل PDF قرارداد برای سرویس PSP امکان‌پذیر نیست، زیرا این سرویس فاقد محاسبات هزینه و درآمد است.",
@@ -510,6 +516,7 @@
 			"ok": "تایید و هدایت"
 		},
 		"message": {
+			"loadFailed": "خطا در دریافت لیست قراردادها.",
 			"noDeleteAccess": "دسترسی حذف قرارداد ندارید.",
 			"popupBlocked": "پاپ‌آپ مرورگر مسدود است. لطفا آن را فعال کنید.",
 			"downloadFailed": "دریافت فایل قرارداد ناموفق بود.",

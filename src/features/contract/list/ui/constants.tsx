@@ -1,8 +1,9 @@
 import type { CompanyTypeOption } from "#src/api/user/types";
 import type { ProColumns } from "@ant-design/pro-components";
 import type { TFunction } from "i18next";
-import type { ContractListItemType } from "../model/contracts.list.types";
+import type { ContractListItemType, ContractPeriodStatus } from "../model/contracts.list.types";
 import { toPersianDigits } from "#src/utils/formated";
+import { DatePicker } from "antd-jalali";
 import { isSmsVendorCompany, pickCompanyTypeToken } from "../../shared/utils";
 import { formatContractMonth, getContractListUserName } from "../model/contract-list";
 import { formatHistoryDate } from "./components/contract-approval-history.utils";
@@ -33,6 +34,9 @@ export interface GetContractColumnsArgs {
 
 	isCompanyDisabled: boolean
 	companyPlaceholder: string
+
+	selectedPeriodStatus: ContractPeriodStatus | null
+	onPeriodStatusChange: (v: ContractPeriodStatus | null) => void
 
 	/** فقط وابسته‌ها را پاک کن (نه کل فرم) */
 	onServiceFilterChange?: () => void
@@ -67,6 +71,8 @@ export function getContractColumns({
 	companyOptions,
 	isCompanyDisabled,
 	companyPlaceholder,
+	selectedPeriodStatus,
+	onPeriodStatusChange,
 	onServiceFilterChange,
 }: GetContractColumnsArgs): ProColumns<ContractListItemType>[] {
 	const serviceNameById = serviceOptions.reduce((acc, it) => {
@@ -280,6 +286,38 @@ export function getContractColumns({
 				false: { text: t("contract.list.approval.unsigned") },
 			},
 			fieldProps: { allowClear: true, placeholder: t("contract.list.filter.approvalPlaceholder") },
+		},
+
+		{
+			title: t("contract.list.filter.periodStatus"),
+			dataIndex: "period_status",
+			valueType: "select",
+			hideInTable: true,
+			valueEnum: {
+				ended: { text: t("contract.list.filter.periodEnded") },
+				active: { text: t("contract.list.filter.periodActive") },
+				upcoming: { text: t("contract.list.filter.periodUpcoming") },
+			},
+			fieldProps: {
+				allowClear: true,
+				placeholder: t("contract.list.filter.approvalPlaceholder"),
+				onChange: (v: ContractPeriodStatus | undefined) => onPeriodStatusChange(v ?? null),
+			},
+		},
+
+		{
+			title: t("contract.list.filter.endedFrom"),
+			dataIndex: "ended_from",
+			hideInTable: true,
+			hideInSearch: selectedPeriodStatus !== "ended",
+			renderFormItem: () => (
+				<DatePicker
+					picker="month"
+					allowClear
+					className="w-full"
+					placeholder={t("contract.list.filter.endedFromPlaceholder")}
+				/>
+			),
 		},
 
 		{

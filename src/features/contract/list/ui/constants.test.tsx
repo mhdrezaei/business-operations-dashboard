@@ -33,6 +33,8 @@ describe("getContractColumns", () => {
 		],
 		isCompanyDisabled: false,
 		companyPlaceholder: "انتخاب شرکت",
+		selectedPeriodStatus: null,
+		onPeriodStatusChange: vi.fn(),
 		onServiceFilterChange: vi.fn(),
 		...overrides,
 	});
@@ -81,7 +83,29 @@ describe("getContractColumns", () => {
 		expect(dataIndexes).toContain("is_official");
 		expect(dataIndexes).toContain("is_business_approved");
 		expect(dataIndexes).toContain("is_signed");
+		expect(dataIndexes).toContain("period_status");
+		expect(dataIndexes).toContain("ended_from");
 		expect(dataIndexes).toContain("addenda_count");
+	});
+
+	it("shows ended_from filter only when selectedPeriodStatus is ended", () => {
+		const onPeriodStatusChange = vi.fn();
+		const hiddenCols = getContractColumns(createDefaultArgs({ selectedPeriodStatus: null, onPeriodStatusChange }));
+		expect(hiddenCols.find(c => c.dataIndex === "ended_from")?.hideInSearch).toBe(true);
+
+		const activeCols = getContractColumns(createDefaultArgs({ selectedPeriodStatus: "active", onPeriodStatusChange }));
+		expect(activeCols.find(c => c.dataIndex === "ended_from")?.hideInSearch).toBe(true);
+
+		const endedCols = getContractColumns(createDefaultArgs({ selectedPeriodStatus: "ended", onPeriodStatusChange }));
+		expect(endedCols.find(c => c.dataIndex === "ended_from")?.hideInSearch).toBe(false);
+
+		const periodCol = endedCols.find(c => c.dataIndex === "period_status");
+		expect(periodCol?.hideInTable).toBe(true);
+		expect(Object.keys((periodCol?.valueEnum as Record<string, unknown>) ?? {})).toEqual(["ended", "active", "upcoming"]);
+		(periodCol?.fieldProps as any)?.onChange("active");
+		expect(onPeriodStatusChange).toHaveBeenCalledWith("active");
+		(periodCol?.fieldProps as any)?.onChange(undefined);
+		expect(onPeriodStatusChange).toHaveBeenCalledWith(null);
 	});
 
 	it("correctly renders contract number and service name", () => {
