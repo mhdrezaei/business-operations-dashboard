@@ -151,6 +151,20 @@ describe("unregistered getPerformanceColumns", () => {
 			onChange(null);
 			expect(defaultArgs.setSelectedCompanyTypes).toHaveBeenCalledWith([]);
 		});
+
+		it("configures sh_years and sh_months as multi-select filters with numeric options", () => {
+			const columns = getPerformanceColumns(defaultArgs);
+			const shYearsCol = columns.find(c => c.dataIndex === "sh_years");
+			const shMonthsCol = columns.find(c => c.dataIndex === "sh_months");
+
+			expect(shYearsCol?.hideInTable).toBe(true);
+			expect((shYearsCol?.fieldProps as any)?.mode).toBe("multiple");
+			expect((shYearsCol?.fieldProps as any)?.options?.length).toBeGreaterThan(0);
+
+			expect(shMonthsCol?.hideInTable).toBe(true);
+			expect((shMonthsCol?.fieldProps as any)?.mode).toBe("multiple");
+			expect((shMonthsCol?.fieldProps as any)?.options?.map((o: any) => o.value)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+		});
 	});
 
 	describe("column renderers", () => {

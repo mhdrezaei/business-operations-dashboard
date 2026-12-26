@@ -308,12 +308,16 @@ export default function UnregisteredPerformanceList() {
 					const companyIds = normalizeNumberList((params as any).company_ids);
 					const companyTypes = normalizeStringList((params as any).company_type);
 					const effectiveCompanyTypes = companyTypes.length > 0 ? companyTypes : selectedCompanyTypes;
+					const shYears = normalizeNumberList((params as any).sh_years);
+					const shMonths = normalizeNumberList((params as any).sh_months).filter(month => month >= 1 && month <= 12);
 					const responseData = await fetchUnregisteredPerformanceList({
 						page: params.current ?? 1,
 						page_size: params.pageSize ?? 10,
 						service_ids: effectiveServiceIds.join(","),
 						company_ids: companyIds.length > 0 ? companyIds.join(",") : undefined,
 						company_type: effectiveCompanyTypes.length > 0 ? effectiveCompanyTypes.join(",") : undefined,
+						sh_years: shYears.length > 0 ? shYears.join(",") : undefined,
+						sh_months: shMonths.length > 0 ? shMonths.join(",") : undefined,
 						ordering: sortToOrdering(sort),
 					});
 					setHasCollocationRows(responseData.results.some(row => pickCompanyTypeToken(row.company_type) === "COLLOCATION"));

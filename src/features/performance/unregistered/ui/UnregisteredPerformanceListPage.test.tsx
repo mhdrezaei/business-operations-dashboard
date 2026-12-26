@@ -281,7 +281,7 @@ describe("unregisteredPerformanceListPage", () => {
 			let result: any;
 			await act(async () => {
 				result = await tableState.lastRequest!(
-					{ current: 2, pageSize: 20, service_ids: ["1"], company_ids: ["10"], company_type: ["CP", "COLLOCATION"] },
+					{ current: 2, pageSize: 20, service_ids: ["1"], company_ids: ["10"], company_type: ["CP", "COLLOCATION"], sh_years: [1403, 1404], sh_months: [1, 12] },
 					{ sh_year: "ascend" },
 				);
 			});
@@ -293,6 +293,8 @@ describe("unregisteredPerformanceListPage", () => {
 					service_ids: "1",
 					company_ids: "10",
 					company_type: "CP,COLLOCATION",
+					sh_years: "1403,1404",
+					sh_months: "1,12",
 				}),
 			);
 			expect(result.data).toHaveLength(2);
