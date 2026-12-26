@@ -65,6 +65,43 @@ describe("toContractListQuery", () => {
 			sms_party: "vendor",
 		});
 	});
+
+	it("maps period_status and ended_from Jalali month/year only when period_status is ended", () => {
+		const jalaliFarvardin1405 = { year: () => 1405, month: () => 0, isValid: () => true };
+
+		expect(toContractListQuery({ period_status: "ended" })).toMatchObject({
+			period_status: "ended",
+			ended_from_jy: undefined,
+			ended_from_jm: undefined,
+		});
+
+		expect(toContractListQuery({
+			period_status: "ended",
+			ended_from: jalaliFarvardin1405,
+		})).toMatchObject({
+			period_status: "ended",
+			ended_from_jy: 1405,
+			ended_from_jm: 1,
+		});
+
+		for (const status of ["active", "upcoming", undefined] as const) {
+			const q = toContractListQuery({
+				period_status: status,
+				ended_from: jalaliFarvardin1405,
+			});
+			expect(q.period_status).toBe(status);
+			expect(q.ended_from_jy).toBeUndefined();
+			expect(q.ended_from_jm).toBeUndefined();
+		}
+
+		const invalid = toContractListQuery({
+			period_status: "invalid",
+			ended_from: { year: () => 1405, month: () => 0, isValid: () => false },
+		});
+		expect(invalid.period_status).toBeUndefined();
+		expect(invalid.ended_from_jy).toBeUndefined();
+		expect(invalid.ended_from_jm).toBeUndefined();
+	});
 });
 
 describe("resolveListServicePath", () => {

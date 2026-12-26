@@ -465,7 +465,13 @@
 			"smsVendor": "Operators and government",
 			"smsClient": "Business partners",
 			"selectService": "Select service type",
-			"selectCompanyType": "Select company type"
+			"selectCompanyType": "Select company type",
+			"periodStatus": "Contract status",
+			"periodEnded": "Ended",
+			"periodActive": "Active",
+			"periodUpcoming": "Upcoming",
+			"endedFrom": "Ended from (month/year)",
+			"endedFromPlaceholder": "Select month and year"
 		},
 		"pdfDisabled": {
 			"psp": "PDF download is not available for PSP contracts because this service has no cost and revenue calculations.",
@@ -485,6 +491,7 @@
 			"ok": "Confirm and go"
 		},
 		"message": {
+			"loadFailed": "Failed to load contracts list.",
 			"noDeleteAccess": "You do not have permission to delete contracts.",
 			"popupBlocked": "The browser popup is blocked. Please enable it.",
 			"downloadFailed": "Failed to download the contract file.",

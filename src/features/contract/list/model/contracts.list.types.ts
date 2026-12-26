@@ -8,6 +8,8 @@ export type ContractApprovalFilter = "true" | "false" | "pending";
 /** Derived «تأیید قرارداد» state (contracts have no rejection). */
 export type ContractOfficeApproval = "waiting_business" | "waiting" | "approved";
 
+export type ContractPeriodStatus = "ended" | "active" | "upcoming";
+
 export interface ContractListItemType {
 	id: number
 
@@ -70,6 +72,9 @@ export interface ContractsListQuery {
 	is_business_approved?: ContractApprovalFilter
 	office_approval?: ContractOfficeApproval
 	real_signed?: boolean
+	period_status?: ContractPeriodStatus
+	ended_from_jy?: number
+	ended_from_jm?: number
 
 	ordering?: string
 }
