@@ -83,6 +83,8 @@ export interface UnregisterdPerformanceListQuery {
 	search?: string
 	sh_year?: number
 	sh_month?: number
+	sh_years?: string
+	sh_months?: string
 	ordering?: string
 	gr_month_start_after?: string
 	gr_month_start_before?: string

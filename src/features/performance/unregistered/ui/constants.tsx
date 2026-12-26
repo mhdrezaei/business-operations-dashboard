@@ -4,18 +4,29 @@ import type { TFunction } from "i18next";
 import type { PerformanceListRow } from "../model/performance.list.types";
 import { pickCompanyTypeToken } from "#src/features/performance/shared/model/performance.helpers";
 import { MONTH_OPTIONS } from "#src/features/performance/shared/ui/form/constants/jalali-date-options";
+import { getCurrentJalaliYear } from "#src/shared/lib/jalali-intl";
 import { Tag } from "antd";
 import {
 	isCompanyTypeColumnService,
 	isCompanyTypeFilterService,
 } from "../model/unregistered-performance.model";
 
+const START_YEAR = 1401;
+const FUTURE_YEARS = 5;
+const YEAR_OPTIONS = Array.from(
+	{ length: Math.max(getCurrentJalaliYear() + FUTURE_YEARS - START_YEAR + 1, 1) },
+	(_, index) => {
+		const year = START_YEAR + index;
+		return { label: String(year), value: year };
+	},
+);
+
 export interface GetPerformanceColumnsArgs {
 	t: TFunction<"translation", undefined>
 	selectedServiceCodes: string[]
 	permittedCompanyTypeOptions: CompanyTypeOption[]
 	setSelectedServices: (serviceIds: number[]) => void
-	setSelectedCompanyType: (companyType: string | undefined) => void
+	setSelectedCompanyTypes: (companyTypes: string[]) => void
 	serviceOptions: Array<{ label: string, value: number, code: string }>
 	companyOptions: Array<{ label: string, value: number }>
 	isCompanyDisabled: boolean
@@ -43,7 +54,7 @@ export function getPerformanceColumns({
 	selectedServiceCodes,
 	permittedCompanyTypeOptions,
 	setSelectedServices,
-	setSelectedCompanyType,
+	setSelectedCompanyTypes,
 	serviceOptions,
 	companyOptions,
 	isCompanyDisabled,
@@ -111,6 +122,34 @@ export function getPerformanceColumns({
 			},
 		},
 		{
+			title: t("performance.columns.companyType"),
+			dataIndex: "company_type",
+			key: "company_type_filter",
+			hideInTable: true,
+			hideInSearch: !hasCompanyTypeFilter,
+			valueType: "select",
+			valueEnum: permittedCompanyTypeOptions.reduce((acc, option) => {
+				acc[option.key] = option.value;
+				return acc;
+			}, {} as Record<string, string>),
+			fieldProps: {
+				mode: "multiple",
+				maxTagCount: "responsive",
+				allowClear: true,
+				options: permittedCompanyTypeOptions.map(option => ({
+					label: option.value,
+					value: option.key,
+				})),
+				onChange: (value: Array<string | number> | null | undefined) => {
+					setSelectedCompanyTypes(
+						(value ?? [])
+							.map(item => String(item ?? "").trim())
+							.filter(Boolean),
+					);
+				},
+			},
+		},
+		{
 			title: t("performance.columns.company"),
 			dataIndex: "company_name",
 			search: false,
@@ -153,21 +192,6 @@ export function getPerformanceColumns({
 			),
 		},
 		{
-			title: t("performance.columns.companyType"),
-			dataIndex: "company_type",
-			key: "company_type_filter",
-			hideInTable: true,
-			hideInSearch: !hasCompanyTypeFilter,
-			valueType: "select",
-			valueEnum: permittedCompanyTypeOptions.reduce((acc, option) => {
-				acc[option.key] = option.value;
-				return acc;
-			}, {} as Record<string, string>),
-			fieldProps: {
-				onChange: (value: string | undefined) => setSelectedCompanyType(value),
-			},
-		},
-		{
 			title: t("performance.columns.contractType"),
 			dataIndex: "is_official",
 			width: 120,
@@ -197,11 +221,37 @@ export function getPerformanceColumns({
 		},
 		{
 			title: t("performance.columns.year"),
+			dataIndex: "sh_years",
+			hideInTable: true,
+			valueType: "select",
+			fieldProps: {
+				mode: "multiple",
+				maxTagCount: "responsive",
+				allowClear: true,
+				options: YEAR_OPTIONS,
+				placeholder: t("performance.placeholders.selectYear"),
+			},
+		},
+		{
+			title: t("performance.columns.year"),
 			dataIndex: "sh_year",
 			hideInSearch: true,
 			width: 100,
 			sorter: { multiple: 2 },
 			render: (_, row) => row.sh_year ?? "-",
+		},
+		{
+			title: t("performance.columns.month"),
+			dataIndex: "sh_months",
+			hideInTable: true,
+			valueType: "select",
+			fieldProps: {
+				mode: "multiple",
+				maxTagCount: "responsive",
+				allowClear: true,
+				options: MONTH_OPTIONS,
+				placeholder: t("performance.placeholders.selectMonths"),
+			},
 		},
 		{
 			title: t("performance.columns.month"),

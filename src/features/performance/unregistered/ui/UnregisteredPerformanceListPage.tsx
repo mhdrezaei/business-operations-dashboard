@@ -40,6 +40,18 @@ function normalizeNumberList(values: unknown) {
 	return Array.from(dedup);
 }
 
+function normalizeStringList(values: unknown) {
+	const rawValues = Array.isArray(values) ? values : (typeof values === "string" ? values.split(",") : []);
+	const dedup = new Set<string>();
+	rawValues.forEach((item) => {
+		const text = String(item ?? "").trim();
+		if (text)
+			dedup.add(text);
+	});
+
+	return Array.from(dedup);
+}
+
 export default function UnregisteredPerformanceList() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -49,8 +61,9 @@ export default function UnregisteredPerformanceList() {
 	const formRef = useRef<ProFormInstance | undefined>(undefined);
 
 	const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([]);
-	const [selectedCompanyType, setSelectedCompanyType] = useState<string | undefined>();
+	const [selectedCompanyTypes, setSelectedCompanyTypes] = useState<string[]>([]);
 	const [hasCollocationRows, setHasCollocationRows] = useState(false);
+	const [totalCount, setTotalCount] = useState<number | null>(null);
 
 	const permittedViewServiceIdsList = getPermittedServiceIds("performances", "view");
 
@@ -104,10 +117,13 @@ export default function UnregisteredPerformanceList() {
 			const allowedKeys = allowedCompanyTypesByService.get(service.value)?.map(type => type.key);
 			if (!allowedKeys)
 				return [{ service, companyType: undefined }];
-			const types = selectedCompanyType && allowedKeys.includes(selectedCompanyType) ? [selectedCompanyType] : allowedKeys;
+			const selectedAllowed = selectedCompanyTypes.length > 0
+				? allowedKeys.filter(key => selectedCompanyTypes.includes(key))
+				: [];
+			const types = selectedAllowed.length > 0 ? selectedAllowed : allowedKeys;
 			return types.map(companyType => ({ service, companyType }));
 		});
-	}, [canRequestReport, selectedServices, allowedCompanyTypesByService, selectedCompanyType]);
+	}, [canRequestReport, selectedServices, allowedCompanyTypesByService, selectedCompanyTypes]);
 	const companyQueries = useQueries({
 		queries: companyQuerySpecs.map(({ service, companyType }) => unregisteredCompaniesQuery(service.value, companyType)),
 	});
@@ -127,11 +143,18 @@ export default function UnregisteredPerformanceList() {
 	}, [selectedServiceIds, permittedViewServiceIdsList.join(",")]);
 
 	useEffect(() => {
-		if (!selectedCompanyType || permittedCompanyTypeOptions.some(type => type.key === selectedCompanyType))
+		if (selectedCompanyTypes.length === 0)
 			return;
-		setSelectedCompanyType(undefined);
-		formRef.current?.setFieldsValue({ company_type: undefined, company_ids: undefined });
-	}, [selectedCompanyType, permittedCompanyTypeOptions]);
+		const permittedKeys = new Set(permittedCompanyTypeOptions.map(type => type.key));
+		const nextCompanyTypes = selectedCompanyTypes.filter(type => permittedKeys.has(type));
+		if (nextCompanyTypes.length === selectedCompanyTypes.length)
+			return;
+		setSelectedCompanyTypes(nextCompanyTypes);
+		formRef.current?.setFieldsValue({
+			company_type: nextCompanyTypes.length > 0 ? nextCompanyTypes : undefined,
+			company_ids: undefined,
+		});
+	}, [selectedCompanyTypes, permittedCompanyTypeOptions]);
 
 	const companyOptions = useMemo(() => {
 		const dedup = new Map<number, CompanyDto>();
@@ -148,12 +171,12 @@ export default function UnregisteredPerformanceList() {
 
 	const setSelectedServices = (serviceIds: number[]) => {
 		setSelectedServiceIds(serviceIds);
-		setSelectedCompanyType(undefined);
+		setSelectedCompanyTypes([]);
 		formRef.current?.setFieldsValue({ company_ids: undefined, company_type: undefined });
 	};
 
-	const changeSelectedCompanyType = (companyType: string | undefined) => {
-		setSelectedCompanyType(companyType);
+	const changeSelectedCompanyTypes = (companyTypes: string[]) => {
+		setSelectedCompanyTypes(companyTypes);
 		formRef.current?.setFieldsValue({ company_ids: undefined });
 	};
 
@@ -208,7 +231,7 @@ export default function UnregisteredPerformanceList() {
 				selectedServiceCodes,
 				permittedCompanyTypeOptions,
 				setSelectedServices,
-				setSelectedCompanyType: changeSelectedCompanyType,
+				setSelectedCompanyTypes: changeSelectedCompanyTypes,
 				serviceOptions,
 				companyOptions,
 				isCompanyDisabled: selectedServiceIds.length === 0 || companiesLoading,
@@ -274,6 +297,7 @@ export default function UnregisteredPerformanceList() {
 					const effectiveServiceIds = serviceIds.length > 0 ? serviceIds : selectedServiceIds;
 
 					if (effectiveServiceIds.length === 0 || !canRequestReport) {
+						setTotalCount(null);
 						return {
 							data: [],
 							total: 0,
@@ -282,15 +306,22 @@ export default function UnregisteredPerformanceList() {
 					}
 
 					const companyIds = normalizeNumberList((params as any).company_ids);
+					const companyTypes = normalizeStringList((params as any).company_type);
+					const effectiveCompanyTypes = companyTypes.length > 0 ? companyTypes : selectedCompanyTypes;
+					const shYears = normalizeNumberList((params as any).sh_years);
+					const shMonths = normalizeNumberList((params as any).sh_months).filter(month => month >= 1 && month <= 12);
 					const responseData = await fetchUnregisteredPerformanceList({
 						page: params.current ?? 1,
 						page_size: params.pageSize ?? 10,
 						service_ids: effectiveServiceIds.join(","),
 						company_ids: companyIds.length > 0 ? companyIds.join(",") : undefined,
-						company_type: selectedCompanyType,
+						company_type: effectiveCompanyTypes.length > 0 ? effectiveCompanyTypes.join(",") : undefined,
+						sh_years: shYears.length > 0 ? shYears.join(",") : undefined,
+						sh_months: shMonths.length > 0 ? shMonths.join(",") : undefined,
 						ordering: sortToOrdering(sort),
 					});
 					setHasCollocationRows(responseData.results.some(row => pickCompanyTypeToken(row.company_type) === "COLLOCATION"));
+					setTotalCount(responseData.count ?? 0);
 					return {
 						data: responseData.results,
 						total: responseData.count,
@@ -298,6 +329,7 @@ export default function UnregisteredPerformanceList() {
 					};
 				}}
 				headerTitle={t("performance.titles.performanceList")}
+				tableTitle={totalCount === null ? t("performance.titles.performanceList") : `${t("performance.titles.performanceList")} (${totalCount})`}
 				toolBarRender={() => {
 					if (!canCreatePerformance) {
 						return [];

@@ -71,7 +71,7 @@ vi.mock("#src/components", () => ({
 			{children}
 		</button>
 	),
-	BasicTable: ({ columns, toolBarRender, headerTitle, request }: any) => {
+	BasicTable: ({ columns, toolBarRender, headerTitle, tableTitle, request }: any) => {
 		tableState.columns = columns;
 		tableState.lastRequest = request;
 		const toolBarItems = toolBarRender ? toolBarRender() : [];
@@ -79,6 +79,7 @@ vi.mock("#src/components", () => ({
 		return (
 			<div data-testid="basic-table">
 				<div data-testid="header-title">{headerTitle}</div>
+				<div data-testid="table-title">{tableTitle}</div>
 				<div data-testid="toolbar-items">{toolBarItems}</div>
 				<table>
 					<thead>
@@ -280,7 +281,7 @@ describe("unregisteredPerformanceListPage", () => {
 			let result: any;
 			await act(async () => {
 				result = await tableState.lastRequest!(
-					{ current: 2, pageSize: 20, service_ids: ["1"], company_ids: ["10"] },
+					{ current: 2, pageSize: 20, service_ids: ["1"], company_ids: ["10"], company_type: ["CP", "COLLOCATION"], sh_years: [1403, 1404], sh_months: [1, 12] },
 					{ sh_year: "ascend" },
 				);
 			});
@@ -291,10 +292,14 @@ describe("unregisteredPerformanceListPage", () => {
 					page_size: 20,
 					service_ids: "1",
 					company_ids: "10",
+					company_type: "CP,COLLOCATION",
+					sh_years: "1403,1404",
+					sh_months: "1,12",
 				}),
 			);
 			expect(result.data).toHaveLength(2);
 			expect(result.total).toBe(2);
+			expect(screen.getByTestId("table-title").textContent).toContain("(2)");
 		});
 	});
 
