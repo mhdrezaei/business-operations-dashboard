@@ -82,7 +82,7 @@ export function BasicTable<
 			</span>
 		</div>
 	), [tableIcon, tableTitle, tableSubtitle]);
-	const [filterCollapsed, setFilterCollapsed] = useState(false);
+	const [filterCollapsed, setFilterCollapsed] = useState(true);
 	const autoSearchDebounceTime = Math.max(0, props.autoSearchDebounceTime ?? 0);
 	const tableWrapperRef = useRef<HTMLDivElement>(null);
 	const enableFooter = usePreferencesStore(state => state.enableFooter);

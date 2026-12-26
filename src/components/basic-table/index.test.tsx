@@ -1,6 +1,6 @@
 import { getMainScrollContainer } from "#src/layout/constants";
 import { usePreferencesStore } from "#src/store";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -126,5 +126,25 @@ describe("basicTable", () => {
 		expect(capturedProTableProps).toHaveLength(renderCountAfterMount);
 
 		rectSpy.mockRestore();
+	});
+
+	it("renders the filter box collapsed by default and toggles open on click", () => {
+		const columns = [{ title: "Name", dataIndex: "name" }];
+		const { container, getByRole } = render(
+			<ConfigProvider>
+				<BasicTable columns={columns} dataSource={[]} />
+			</ConfigProvider>,
+		);
+
+		const shell = container.querySelector(".basic-table-shell");
+		expect(shell).not.toBeNull();
+		expect(shell?.classList.contains("basic-table-shell--collapsed")).toBe(true);
+
+		const toggleButton = getByRole("button", { name: "باز کردن فیلترها" });
+		expect(toggleButton.getAttribute("aria-expanded")).toBe("false");
+
+		fireEvent.click(toggleButton);
+		expect(shell?.classList.contains("basic-table-shell--collapsed")).toBe(false);
+		expect(getByRole("button", { name: "بستن فیلترها" }).getAttribute("aria-expanded")).toBe("true");
 	});
 });
